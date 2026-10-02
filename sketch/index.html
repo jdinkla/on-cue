@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>movie2 — sketch</title>
+  <style>
+    @font-face { font-family: "Excalifont"; src: url("fonts/Excalifont-Regular.woff2") format("woff2"); }
+    @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("fonts/AtkinsonHyperlegibleNext.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Fragment Mono"; src: url("fonts/FragmentMono-Regular.woff2") format("woff2"); }
+    html, body { margin: 0; background: #FCFCF9; overflow: hidden; }
+    canvas { display: block; }
+    /* Preview scrubber, hidden when render.py drives the page (?render) */
+    #scrub { position: fixed; left: 16px; right: 16px; bottom: 12px; }
+  </style>
+  <script src="vendor/p5.min.js"></script>
+  <script src="sketch.js"></script>
+</head>
+<body>
+  <input id="scrub" type="range" min="0" value="0">
+</body>
+</html>
