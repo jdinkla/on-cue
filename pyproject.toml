@@ -3,4 +3,7 @@ name = "movie2"
 version = "0.1.0"
 description = "A 30-second video about making videos with Opus 5.5, Python and p5.js"
 requires-python = ">=3.12"
-dependencies = ["playwright>=1.55"]
+dependencies = ["playwright>=1.55", "pyyaml>=6.0", "ttspy"]
+
+[tool.uv.sources]
+ttspy = { git = "ssh://git@github.com/jdinkla/ttspy.git", rev = "f2fd6cdea3838c821296b4871f2d5d3e62041d51" }

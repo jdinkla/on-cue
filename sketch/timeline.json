@@ -1,0 +1,353 @@
+{
+  "total_s": 35.474,
+  "cues": [
+    {
+      "id": "title",
+      "start_s": 0.0,
+      "duration_s": 4.785,
+      "caption": "Making videos with Opus 5.5, Python, and p5.js.",
+      "words": [
+        {
+          "word": "making",
+          "start_s": 0.0
+        },
+        {
+          "word": "videos",
+          "start_s": 0.48
+        },
+        {
+          "word": "with",
+          "start_s": 0.98
+        },
+        {
+          "word": "Opus",
+          "start_s": 1.36
+        },
+        {
+          "word": "5",
+          "start_s": 1.68
+        },
+        {
+          "word": "5",
+          "start_s": 2.04
+        },
+        {
+          "word": "Python",
+          "start_s": 3.22
+        },
+        {
+          "word": "and",
+          "start_s": 3.62
+        },
+        {
+          "word": "P5",
+          "start_s": 3.88
+        },
+        {
+          "word": "js",
+          "start_s": 4.22
+        }
+      ]
+    },
+    {
+      "id": "frames",
+      "start_s": 5.385,
+      "duration_s": 3.895,
+      "caption": "A video is just frames. Thirty of them every second.",
+      "words": [
+        {
+          "word": "A",
+          "start_s": 5.385
+        },
+        {
+          "word": "video",
+          "start_s": 5.605
+        },
+        {
+          "word": "is",
+          "start_s": 5.885
+        },
+        {
+          "word": "just",
+          "start_s": 6.205
+        },
+        {
+          "word": "frames",
+          "start_s": 6.585
+        },
+        {
+          "word": "30",
+          "start_s": 7.765
+        },
+        {
+          "word": "of",
+          "start_s": 7.985
+        },
+        {
+          "word": "them",
+          "start_s": 8.145
+        },
+        {
+          "word": "every",
+          "start_s": 8.365
+        },
+        {
+          "word": "second",
+          "start_s": 8.785
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "start_s": 10.58,
+      "duration_s": 9.233,
+      "caption": "p5 draws each frame. Python steps a headless browser and grabs the canvas. ffmpeg glues the images into an MP4.",
+      "words": [
+        {
+          "word": "P5",
+          "start_s": 10.58
+        },
+        {
+          "word": "draws",
+          "start_s": 11.42
+        },
+        {
+          "word": "each",
+          "start_s": 11.98
+        },
+        {
+          "word": "frame",
+          "start_s": 12.4
+        },
+        {
+          "word": "Python",
+          "start_s": 13.68
+        },
+        {
+          "word": "steps",
+          "start_s": 13.68
+        },
+        {
+          "word": "a",
+          "start_s": 14.0
+        },
+        {
+          "word": "headless",
+          "start_s": 14.2
+        },
+        {
+          "word": "browser",
+          "start_s": 14.5
+        },
+        {
+          "word": "and",
+          "start_s": 14.86
+        },
+        {
+          "word": "grabs",
+          "start_s": 15.28
+        },
+        {
+          "word": "the",
+          "start_s": 15.5
+        },
+        {
+          "word": "canvas",
+          "start_s": 15.76
+        },
+        {
+          "word": "FFmpeg",
+          "start_s": 16.9
+        },
+        {
+          "word": "glues",
+          "start_s": 17.46
+        },
+        {
+          "word": "the",
+          "start_s": 17.98
+        },
+        {
+          "word": "images",
+          "start_s": 18.24
+        },
+        {
+          "word": "into",
+          "start_s": 18.54
+        },
+        {
+          "word": "an",
+          "start_s": 18.92
+        },
+        {
+          "word": "MP4",
+          "start_s": 19.12
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "start_s": 20.413,
+      "duration_s": 6.615,
+      "caption": "The trick: time is the frame number, never the clock. So a slow render can't make the video stutter.",
+      "words": [
+        {
+          "word": "The",
+          "start_s": 20.413
+        },
+        {
+          "word": "trick",
+          "start_s": 21.053
+        },
+        {
+          "word": "Time",
+          "start_s": 21.873
+        },
+        {
+          "word": "is",
+          "start_s": 21.933
+        },
+        {
+          "word": "the",
+          "start_s": 22.153
+        },
+        {
+          "word": "frame",
+          "start_s": 22.373
+        },
+        {
+          "word": "number",
+          "start_s": 22.633
+        },
+        {
+          "word": "never",
+          "start_s": 23.313
+        },
+        {
+          "word": "the",
+          "start_s": 23.333
+        },
+        {
+          "word": "clock",
+          "start_s": 23.813
+        },
+        {
+          "word": "so",
+          "start_s": 24.353
+        },
+        {
+          "word": "a",
+          "start_s": 24.513
+        },
+        {
+          "word": "slow",
+          "start_s": 24.833
+        },
+        {
+          "word": "render",
+          "start_s": 25.093
+        },
+        {
+          "word": "can't",
+          "start_s": 25.373
+        },
+        {
+          "word": "make",
+          "start_s": 26.013
+        },
+        {
+          "word": "the",
+          "start_s": 26.193
+        },
+        {
+          "word": "video",
+          "start_s": 26.373
+        },
+        {
+          "word": "stutter",
+          "start_s": 26.633
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "start_s": 27.628,
+      "duration_s": 3.927,
+      "caption": "Opus writes the code and checks the stills. You judge the motion.",
+      "words": [
+        {
+          "word": "Opus",
+          "start_s": 27.628
+        },
+        {
+          "word": "writes",
+          "start_s": 28.049
+        },
+        {
+          "word": "the",
+          "start_s": 28.389
+        },
+        {
+          "word": "code",
+          "start_s": 28.589
+        },
+        {
+          "word": "and",
+          "start_s": 28.869
+        },
+        {
+          "word": "checks",
+          "start_s": 29.169
+        },
+        {
+          "word": "the",
+          "start_s": 29.369
+        },
+        {
+          "word": "stills",
+          "start_s": 29.609
+        },
+        {
+          "word": "You",
+          "start_s": 30.489
+        },
+        {
+          "word": "judge",
+          "start_s": 30.709
+        },
+        {
+          "word": "the",
+          "start_s": 30.949
+        },
+        {
+          "word": "motion",
+          "start_s": 31.129
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "start_s": 32.055,
+      "duration_s": 1.919,
+      "caption": "Made exactly this way.",
+      "words": [
+        {
+          "word": "Made",
+          "start_s": 32.055
+        },
+        {
+          "word": "exactly",
+          "start_s": 32.522
+        },
+        {
+          "word": "this",
+          "start_s": 33.202
+        },
+        {
+          "word": "way",
+          "start_s": 33.642
+        }
+      ]
+    }
+  ]
+}

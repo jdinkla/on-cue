@@ -1,11 +1,16 @@
-// movie2 — a 30-second how-to, drawn in the KLADDE style of jdinkla.github.io
+// movie2 — a short how-to, drawn in the KLADDE style of jdinkla.github.io
 // (ink on cool paper, Excalifont hand, highlighter swipes, wobbly borders).
 //
 // Time comes only from `frame`, which render.py sets via renderFrame(n).
 // Never use millis(): a slow render must not make the video stutter.
+//
+// Audio first: timeline.json (written by narrate.py) says when each cue of the
+// narration starts and when each word is spoken. Scenes start at their cue;
+// animations inside a scene are anchored to spoken words via said().
 
-const W = 1920, H = 1080, FPS = 30, SECONDS = 30;
-const TOTAL = FPS * SECONDS;
+const W = 1920, H = 1080, FPS = 30;
+let SECONDS = 0, TOTAL = 0;  // set from timeline.json
+let TIMELINE = null;
 
 const C = {
   paper: '#FCFCF9', surface: '#FFFFFF', ink: '#17181A', text: '#202225',
@@ -22,8 +27,8 @@ let grain;
 
 // ---------------------------------------------------------------- page API
 
-window.MOVIE = { W, H, FPS, TOTAL };
 window.ready = false;
+window.loadError = null;
 window.renderFrame = (n) => { frame = n; redraw(); };
 window.grab = () => document.querySelector('canvas').toDataURL('image/png');
 
@@ -35,23 +40,31 @@ function setup() {
   randomSeed(8);
   grain = makeGrain();
   noLoop();
-  setupScrubber();
-  Promise.all([HAND, SANS, MONO].map((f) => document.fonts.load(`40px "${f}"`))).then(() => {
-    window.ready = true;
-    if (playing) loop(); else redraw();
+  const timeline = fetch('timeline.json').then((r) => {
+    if (!r.ok) throw new Error(`timeline.json: HTTP ${r.status} (run narrate.py first)`);
+    return r.json();
   });
+  Promise.all([timeline, ...[HAND, SANS, MONO].map((f) => document.fonts.load(`40px "${f}"`))])
+    .then(([tl]) => {
+      applyTimeline(tl);
+      setupScrubber();
+      window.ready = true;
+      if (playing) loop(); else redraw();
+    })
+    .catch((e) => { window.loadError = String(e); console.error(e); });
 }
 
 function draw() {
-  const t = frame / FPS;
   background(C.paper);
   image(grain, 0, 0);
+  if (!TIMELINE) return;
+  const t = frame / FPS;
   drawHeader(t);
   for (const s of SCENES) {
     if (t < s.start || t >= s.end) continue;
     push();
     if (s.end < SECONDS) drawingContext.globalAlpha = clamp01((s.end - t) / 0.4);
-    s.draw(t - s.start);
+    s.draw(t - s.start, s);
     pop();
   }
   drawCounter();
@@ -63,50 +76,82 @@ function draw() {
 
 // ---------------------------------------------------------------- timeline
 
+// One scene per narration cue, in script order; start/end come from timeline.json.
 const SCENES = [
-  { start: 0, end: 5, nav: null, draw: sceneTitle },
-  { start: 5, end: 11, nav: 'frames', draw: sceneFrames },
-  { start: 11, end: 18, nav: 'pipeline', draw: scenePipeline },
-  { start: 18, end: 23.5, nav: 'code', draw: sceneCode },
-  { start: 23.5, end: 27.5, nav: 'loop', draw: sceneLoop },
-  { start: 27.5, end: SECONDS, nav: null, draw: sceneOutro },
+  { id: 'title', nav: null, draw: sceneTitle },
+  { id: 'frames', nav: 'frames', draw: sceneFrames },
+  { id: 'pipeline', nav: 'pipeline', draw: scenePipeline },
+  { id: 'code', nav: 'code', draw: sceneCode },
+  { id: 'loop', nav: 'loop', draw: sceneLoop },
+  { id: 'outro', nav: null, draw: sceneOutro },
 ];
 
-function sceneTitle(l) {
-  fadeUp(at(l, 0.1), () => handText('Making videos', LEFT_X, 400, 150));
-  fadeUp(at(l, 0.5), () => richLine([
+function applyTimeline(tl) {
+  TIMELINE = tl;
+  SECONDS = tl.total_s;
+  TOTAL = Math.ceil(SECONDS * FPS);
+  const cueOf = (id) => {
+    const cue = tl.cues.find((c) => c.id === id);
+    if (!cue) throw new Error(`timeline.json has no cue "${id}"`);
+    return cue;
+  };
+  SCENES.forEach((s, i) => {
+    s.cue = cueOf(s.id);
+    s.start = i === 0 ? 0 : s.cue.start_s;
+    s.end = i + 1 < SCENES.length ? cueOf(SCENES[i + 1].id).start_s : SECONDS;
+  });
+  window.MOVIE = { W, H, FPS, TOTAL };
+}
+
+const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, '');
+const warned = new Set();
+
+// Scene-local time at which `word` (its nth occurrence) is spoken in the scene's cue.
+// Matches Whisper's spelling ("P5", "FFmpeg", "30"), ignoring case and punctuation.
+function said(scene, word, nth = 0) {
+  const hit = scene.cue.words.filter((w) => norm(w.word) === norm(word))[nth];
+  if (hit) return hit.start_s - scene.start;
+  const msg = `cue "${scene.id}" has no spoken word "${word}" (#${nth})`;
+  if (!warned.has(msg)) { warned.add(msg); console.warn(msg); }
+  return 0;
+}
+
+function sceneTitle(l, s) {
+  fadeUp(at(l, 0.05), () => handText('Making videos', LEFT_X, 400, 150));
+  fadeUp(at(l, said(s, 'with') - 0.2), () => richLine([
     { s: 'with ' },
-    { s: 'Opus 5.5', hl: 'yellow', p: at(l, 1.1, 0.6) },
+    { s: 'Opus 5.5', hl: 'yellow', p: at(l, said(s, 'opus'), 0.6) },
     { s: ', ' },
-    { s: 'Python', hl: 'pink', p: at(l, 1.5, 0.6) },
+    { s: 'Python', hl: 'pink', p: at(l, said(s, 'python'), 0.5) },
     { s: ' & ' },
-    { s: 'p5.js', hl: 'teal', p: at(l, 1.9, 0.6) },
+    { s: 'p5.js', hl: 'teal', p: at(l, said(s, 'p5'), 0.5) },
   ], LEFT_X, 520, 66));
-  fadeUp(at(l, 2.3), () => {
+  fadeUp(at(l, 2.4), () => {
     dashedLine(LEFT_X, 610, 1040, 610);
-    sansText('A 30-second how-to — and this video', LEFT_X, 690, 38, C.muted);
+    sansText('A short how-to — and this video', LEFT_X, 690, 38, C.muted);
     sansText('was made exactly that way.', LEFT_X, 742, 38, C.muted);
   });
   // the taped "photo" is a live p5 sketch, like the portrait on the homepage
-  fadeUp(at(l, 0.7), () => tapedCard(1320, 330, 400, 380, -0.03, frame / FPS));
-  fadeUp(at(l, 2.8), () => {
+  fadeUp(at(l, 0.6), () => tapedCard(1320, 330, 400, 380, -0.03, frame / FPS));
+  const note = said(s, 'p5') - 0.1;
+  fadeUp(at(l, note), () => {
     doodleNote('this is a p5.js sketch', 1170, 262, 34, -0.06);
-    roughCurve(curvePts(1440, 254, 1530, 308, -0.35), { seed: 3, p: at(l, 3.0, 0.8), col: C.pink, weight: 2.6, head: true });
+    roughCurve(curvePts(1440, 254, 1530, 308, -0.35), { seed: 3, p: at(l, note + 0.2, 0.6), col: C.pink, weight: 2.6, head: true });
   });
 }
 
-function sceneFrames(l) {
-  fadeUp(at(l, 0.1), () => {
+function sceneFrames(l, s) {
+  fadeUp(at(l, 0.05), () => {
     handText('A video is just frames.', LEFT_X, 250, 104);
     textFont(HAND); textSize(104);
     const x0 = LEFT_X + textWidth('A video is just '), w = textWidth('frames');
-    markerUnderline(x0, 272, w, at(l, 0.8, 0.6), C.hlTeal);
+    markerUnderline(x0, 272, w, at(l, said(s, 'frames'), 0.5), C.hlTeal);
   });
-  const shown = [0, 1, 2, 3, null, 898, 899];
-  const cw = 200, ch = 150, gap = 30;
+  const shown = [0, 1, 2, 3, null, TOTAL - 2, TOTAL - 1];
+  const cw = 200, ch = 150, gap = 30, t0 = said(s, 'frames') + 0.2;
   shown.forEach((n, i) => {
     const x = LEFT_X + i * (cw + gap), y = 360;
-    fadeUp(at(l, 1.1 + i * 0.14), () => {
+    fadeUp(at(l, t0 + i * 0.1, 0.5), () => {
       if (n === null) { handText('…', x + cw / 2 - 30, y + 95, 90); return; }
       push();
       translate(x + cw / 2, y + ch / 2);
@@ -118,48 +163,51 @@ function sceneFrames(l) {
       monoText(`#${n}`, x + 6, y + ch + 46, 24, C.muted);
     });
   });
-  fadeUp(at(l, 2.5), () => richLine([
-    { s: '30 fps × 30 s = ' },
-    { s: '900 frames', hl: 'yellow', p: at(l, 2.9, 0.6) },
+  fadeUp(at(l, said(s, '30') - 0.1, 0.5), () => richLine([
+    { s: `${FPS} fps × ${SECONDS.toFixed(1)} s ≈ ` },
+    { s: `${TOTAL} frames`, hl: 'yellow', p: at(l, said(s, 'second'), 0.5) },
   ], LEFT_X, 680, 56));
-  fadeUp(at(l, 3.3), () => sansText('Draw each one, save it as a PNG, glue them together.', LEFT_X, 760, 38, C.muted));
-  fadeUp(at(l, 4.1), () => {
+  fadeUp(at(l, said(s, 'every'), 0.5), () => sansText('Draw each one, save it as a PNG, glue them together.', LEFT_X, 760, 38, C.muted));
+  fadeUp(at(l, said(s, 'every') + 0.2, 0.5), () => {
     doodleNote("you're watching frame", LEFT_X, 900, 40, 0);
     textFont(HAND); textSize(40);
     monoText(pad(frame), LEFT_X + textWidth("you're watching frame") + 24, 904, 64, C.ink);
   });
 }
 
-function scenePipeline(l) {
-  fadeUp(at(l, 0.1), () => handText('The pipeline', LEFT_X, 250, 104));
+function scenePipeline(l, s) {
+  fadeUp(at(l, 0.05), () => handText('The pipeline', LEFT_X, 250, 104));
   const boxes = [
-    { title: 'p5.js', lines: ['draws frame n', 'at time t = n / 30'] },
-    { title: 'Python', lines: ['Playwright steps a', 'headless Chromium and', 'grabs each canvas'] },
-    { title: 'ffmpeg', lines: ['turns the stream', 'of PNGs into an', 'H.264 MP4'] },
+    { title: 'p5.js', word: 'p5', lines: ['draws frame n', `at time t = n / ${FPS}`] },
+    { title: 'Python', word: 'python', lines: ['Playwright steps a', 'headless Chromium and', 'grabs each canvas'] },
+    { title: 'ffmpeg', word: 'ffmpeg', lines: ['turns the stream', 'of PNGs into an', 'H.264 MP4'] },
   ];
   const y = 360, w = 430, h = 320, gap = 115;
+  const starts = boxes.map((b) => Math.max(0.3, said(s, b.word) - 0.2));
   boxes.forEach((b, k) => {
-    const x = LEFT_X + k * (w + gap), t0 = 0.5 + k * 1.0;
-    panel(x, y, w, h, easeInOut((l - t0) / 0.8), 40 + k);
-    fadeUp(at(l, t0 + 0.4), () => {
+    const x = LEFT_X + k * (w + gap), t0 = starts[k];
+    panel(x, y, w, h, easeInOut((l - t0) / 0.7), 40 + k);
+    fadeUp(at(l, t0 + 0.35), () => {
       doodleNum(x + 28, y + 30, 60, String(k + 1));
       handText(b.title, x + 108, y + 76, 50);
-      b.lines.forEach((s, i) => sansText(s, x + 32, y + 160 + i * 46, 32, C.muted));
+      b.lines.forEach((line, i) => sansText(line, x + 32, y + 160 + i * 46, 32, C.muted));
     });
     if (k < 2) {
+      // the arrow is drawn just before the next box appears
       const ax = x + w + 14, bx = x + w + gap - 14, ay = y + h / 2;
-      roughCurve(curvePts(ax, ay, bx, ay, 0.22), { seed: 50 + k, p: easeInOut((l - t0 - 0.8) / 0.4), weight: 3, head: true });
+      roughCurve(curvePts(ax, ay, bx, ay, 0.22), { seed: 50 + k, p: easeInOut((l - starts[k + 1] + 0.5) / 0.4), weight: 3, head: true });
     }
   });
-  // frames travelling down the pipe, below the boxes
+  // frames travelling down the pipe while "glues the images" is spoken
   const laneY = 790, xa = LEFT_X + w / 2, xb = LEFT_X + 2 * (w + gap) + w / 2;
-  fadeUp(at(l, 3.6), () => {
+  const glue = said(s, 'glues');
+  fadeUp(at(l, glue - 0.4, 0.4), () => {
     dashedLine(xa, laneY, xb, laneY);
     monoText('frame n', xa - 50, laneY + 70, 22, C.muted);
     monoText('PNG bytes', xa + w + gap - 60, laneY + 70, 22, C.muted);
   });
   for (let i = 0; i < 4; i++) {
-    const u = easeInOut((l - 3.9 - i * 0.3) / 1.5);
+    const u = easeInOut((l - glue - i * 0.25) / 1.3);
     if (u <= 0 || u >= 1) continue;
     const x = lerp(xa, xb, u);
     push();
@@ -169,10 +217,11 @@ function scenePipeline(l) {
     roughRect(x - 40, laneY - 30, 80, 60, { seed: 70 + i, weight: 2 });
     pop();
   }
-  fadeUp(at(l, 5.3), () => {
+  const mp4 = said(s, 'mp4') - 0.2;
+  fadeUp(at(l, mp4, 0.4), () => {
     const x = xb - 90;
     push(); noStroke(); fill(C.ink); textFont(MONO); textSize(30);
-    swipe('teal', x - 14, laneY - 30, textWidth('movie.mp4') + 28, 50, at(l, 5.4, 0.5));
+    swipe('teal', x - 14, laneY - 30, textWidth('movie.mp4') + 28, 50, at(l, mp4 + 0.1, 0.4));
     text('movie.mp4', x, laneY + 10);
     pop();
   });
@@ -187,57 +236,60 @@ const CODE_JS = [
   [['// in draw(): time comes from the frame', C.faint]],
   [['const', C.teal], [' t = ', C.ink], ['frame / FPS', C.ink], [';', C.ink]],
 ];
-const CODE_PY = [
+const codePy = () => [
   [['# Playwright + headless Chromium', C.faint]],
-  [['for', C.teal], [' n ', C.ink], ['in', C.teal], [' range(900):', C.ink]],
+  [['for', C.teal], [' n ', C.ink], ['in', C.teal], [` range(${TOTAL}):`, C.ink]],
   [['    page.evaluate(', C.ink], ['f"renderFrame({n})"', C.pink], [')', C.ink]],
   [['    png = grab(page)', C.ink]],
   [['    ffmpeg.stdin.write(png)', C.ink]],
 ];
 
-function sceneCode(l) {
-  fadeUp(at(l, 0.1), () => handText('The trick: time is a frame number', LEFT_X, 240, 92));
+function sceneCode(l, s) {
+  fadeUp(at(l, 0.05), () => handText('The trick: time is a frame number', LEFT_X, 240, 92));
   const y = 320, h = 430;
   const cards = [
     { x: LEFT_X, w: 740, name: 'sketch.js', code: CODE_JS, t0: 0.4 },
-    { x: 1000, w: 720, name: 'render.py', code: CODE_PY, t0: 1.7 },
+    { x: 1000, w: 720, name: 'render.py', code: codePy(), t0: 1.2 },
   ];
   for (const c of cards) {
     fadeUp(at(l, c.t0 - 0.2), () => {
       panel(c.x, y, c.w, h, 1, c.x);
       monoText(c.name, c.x + 32, y + 52, 22, C.muted);
       dashedLine(c.x + 24, y + 76, c.x + c.w - 24, y + 76);
-      const hl = c.code === CODE_JS ? { line: 6, token: 2, p: at(l, 4.0, 0.5) } : null;
-      drawCode(c.code, c.x + 32, y + 128, Math.floor((l - c.t0) * 55), hl);
+      const hl = c.code === CODE_JS ? { line: 6, token: 2, p: at(l, said(s, 'never'), 0.5) } : null;
+      drawCode(c.code, c.x + 32, y + 128, Math.floor((l - c.t0) * 70), hl);
     });
   }
-  fadeUp(at(l, 4.2), () => {
+  const slow = said(s, 'slow');
+  fadeUp(at(l, slow, 0.5), () => {
     doodleNote("deterministic: a slow render can't make the video stutter", LEFT_X + 20, 860, 36, -0.015);
-    roughCurve(curvePts(LEFT_X + 330, 820, LEFT_X + 300, 718, 0.3), { seed: 9, p: at(l, 4.4, 0.6), col: C.pink, weight: 2.6, head: true });
+    roughCurve(curvePts(LEFT_X + 330, 820, LEFT_X + 300, 718, 0.3), { seed: 9, p: at(l, slow + 0.2, 0.6), col: C.pink, weight: 2.6, head: true });
   });
 }
 
-function sceneLoop(l) {
-  fadeUp(at(l, 0.1), () => richLine([
-    { s: 'Opus 5.5', hl: 'yellow', p: at(l, 0.5, 0.6) },
+function sceneLoop(l, s) {
+  fadeUp(at(l, 0.05), () => richLine([
+    { s: 'Opus 5.5', hl: 'yellow', p: at(l, 0.3, 0.5) },
     { s: ' in the loop' },
   ], LEFT_X, 250, 92, HAND));
-  fadeUp(at(l, 0.6), () => {
+  fadeUp(at(l, 0.4), () => {
     ['Opus writes the sketch', 'and render.py, renders,', 'then looks at sampled', 'stills as images.']
-      .forEach((s, i) => sansText(s, LEFT_X, 420 + i * 52, 38, C.text));
+      .forEach((line, i) => sansText(line, LEFT_X, 420 + i * 52, 38, C.text));
   });
-  fadeUp(at(l, 2.4), () => doodleNote('you still judge the motion', LEFT_X, 720, 40, -0.04));
+  fadeUp(at(l, said(s, 'judge') - 0.1, 0.5), () => doodleNote('you still judge the motion', LEFT_X, 720, 40, -0.04));
 
   const cx = 1290, cy = 640, rx = 300, ry = 215;
   const nodes = ['write code', 'render', 'look at stills', 'fix'];
+  // node k appears on its word; "render" and "fix" fall between the spoken ones
+  const appear = [said(s, 'writes'), said(s, 'code'), said(s, 'checks'), said(s, 'stills') + 0.3];
   const ang = (k) => -HALF_PI + k * HALF_PI;
   nodes.forEach((_, k) => {
     const a0 = ang(k) + 0.42, a1 = ang(k + 1) - 0.42, pts = [];
     for (let i = 0; i <= 20; i++) { const a = lerp(a0, a1, i / 20); pts.push([cx + cos(a) * rx, cy + sin(a) * ry]); }
-    roughCurve(pts, { seed: 80 + k, p: easeInOut((l - 0.9 - k * 0.35) / 0.4), weight: 3, head: true });
+    roughCurve(pts, { seed: 80 + k, p: easeInOut((l - appear[k] - 0.25) / 0.35), weight: 3, head: true });
   });
   nodes.forEach((label, k) => {
-    fadeUp(at(l, 0.7 + k * 0.35), () => {
+    fadeUp(at(l, appear[k], 0.5), () => {
       const x = cx + cos(ang(k)) * rx, y = cy + sin(ang(k)) * ry;
       textFont(HAND); textSize(38);
       const w = textWidth(label) + 56;
@@ -245,30 +297,32 @@ function sceneLoop(l) {
       push(); noStroke(); fill(C.ink); textAlign(CENTER, BASELINE); text(label, x, y + 12); pop();
     });
   });
-  if (l > 2.4) {
-    const a = ang(0) + 0.42 + (l - 2.4) * 1.9;
+  const round = appear[3] + 0.6;
+  if (l > round) {
+    const a = ang(0) + 0.42 + (l - round) * 1.9;
     push(); fill(C.hlTeal); stroke(C.ink); strokeWeight(2);
     svgShape(BLOB_NUM, cx + cos(a) * rx - 15, cy + sin(a) * ry - 15, 30, 30, 28, 28);
     pop();
   }
 }
 
-function sceneOutro(l) {
-  fadeUp(at(l, 0.1), () => {
+function sceneOutro(l, s) {
+  fadeUp(at(l, 0.05), () => {
     handText('Made exactly this way.', LEFT_X, 380, 132);
     textFont(HAND); textSize(132);
-    markerUnderline(LEFT_X + textWidth('Made exactly '), 404, textWidth('this way'), at(l, 0.6, 0.6), C.hlPink);
+    markerUnderline(LEFT_X + textWidth('Made exactly '), 404, textWidth('this way'), at(l, said(s, 'this'), 0.6), C.hlPink);
   });
   fadeUp(at(l, 0.6), () => {
-    textFont(MONO); textSize(46);
-    const w = textWidth('uv run render.py') + 80;
-    push(); noStroke(); fill(C.hlYellow); rect(LEFT_X, 480, w, 100, 14); pop();
-    roughRect(LEFT_X, 480, w, 100, { seed: 99, weight: 3 });
-    monoText('uv run render.py', LEFT_X + 40, 546, 46, C.ink);
+    textFont(MONO); textSize(42);
+    const w = textWidth('uv run narrate.py') + 80;
+    push(); noStroke(); fill(C.hlYellow); rect(LEFT_X, 470, w, 150, 14); pop();
+    roughRect(LEFT_X, 470, w, 150, { seed: 99, weight: 3 });
+    monoText('uv run narrate.py', LEFT_X + 40, 530, 42, C.ink);
+    monoText('uv run render.py', LEFT_X + 40, 590, 42, C.ink);
   });
-  fadeUp(at(l, 0.9), () => sansText('jdinkla.github.io', LEFT_X, 700, 44, C.teal));
+  fadeUp(at(l, 0.9), () => sansText('jdinkla.github.io', LEFT_X, 720, 44, C.teal));
   // colophon stamp, as on the homepage
-  const p = at(l, 1.1, 0.5);
+  const p = at(l, said(s, 'way'), 0.5);
   if (p > 0) {
     push();
     drawingContext.globalAlpha *= p;

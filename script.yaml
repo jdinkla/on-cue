@@ -1,0 +1,53 @@
+# Narration for movie2 — the input to text-to-speech.
+#
+# Audio-first: each cue is synthesized on its own, its measured duration plus
+# pause_after_s sets when the next cue (and its scene) starts. The sketch
+# refers to cues by id, never to hard-coded seconds.
+#
+#   text     what the TTS model says; spelled for speech ("p five J S", "F F mpeg")
+#   caption  what subtitles show (defaults to text)
+#   prompt   delivery hint, sent to models that take one (OpenAI instructions, Gemini)
+
+voice:
+  provider: openai
+  model: gpt-4o-mini-tts
+  voice: nova            # placeholder, pick by ear
+  output_format: wav     # lossless concat, exact durations from the file header
+  prompt: >-
+    A candid engineer explaining something to a colleague. Warm, relaxed,
+    a slight smile in the voice. Conversational, not salesy, not a trailer.
+
+cues:
+  - id: title
+    text: Making videos with Opus five point five, Python, and p five J S.
+    caption: Making videos with Opus 5.5, Python, and p5.js.
+    pause_after_s: 0.6
+
+  - id: frames
+    text: A video is just frames. Thirty of them every second.
+    pause_after_s: 1.3  # room for the frame strip and the live counter
+
+  - id: pipeline
+    text: >-
+      p five draws each frame. Python steps a headless browser and grabs the
+      canvas. F F mpeg glues the images into an MP4.
+    caption: >-
+      p5 draws each frame. Python steps a headless browser and grabs the
+      canvas. ffmpeg glues the images into an MP4.
+    pause_after_s: 0.6
+
+  - id: code
+    text: >-
+      The trick: time is the frame number, never the clock. So a slow render
+      can't make the video stutter.
+    prompt: Lean in slightly on "never the clock", like sharing a small secret.
+    pause_after_s: 0.6
+
+  - id: loop
+    text: Opus writes the code and checks the stills. You judge the motion.
+    prompt: The second sentence drier, with a hint of humour.
+    pause_after_s: 0.5
+
+  - id: outro
+    text: Made exactly this way.
+    pause_after_s: 1.5

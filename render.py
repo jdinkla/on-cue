@@ -1,12 +1,15 @@
 """Render the p5.js sketch in sketch/ frame by frame and pipe it into ffmpeg.
 
-    uv run render.py                       # full movie -> out/movie.mp4
+    uv run render.py                       # full movie with narration -> out/movie.mp4
     uv run render.py --stills 0 150 420    # only these frames, as PNGs in out/stills/
     uv run render.py --serve               # live preview with a scrubber in your browser
 
 Python drives a headless Chromium via Playwright. The sketch never reads the
 clock: render.py sets the frame number, the sketch draws it, we grab the
 canvas as PNG. So rendering can be as slow as it likes; the video stays smooth.
+
+The movie's length and scene timing come from sketch/timeline.json, and its
+sound from out/narration.wav; both are written by narrate.py.
 """
 
 import argparse
@@ -24,6 +27,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).parent
 SKETCH = ROOT / "sketch"
 OUT = ROOT / "out"
+NARRATION = OUT / "narration.wav"
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -47,10 +51,18 @@ def grab(page) -> bytes:
 def render_movie(page, movie: dict, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     total, fps = movie["TOTAL"], movie["FPS"]
+    if NARRATION.exists():
+        audio_in = ["-i", str(NARRATION)]
+        audio_out = ["-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k"]
+    else:
+        print(f"warning: {NARRATION.relative_to(ROOT)} missing, rendering without sound (run narrate.py)")
+        audio_in, audio_out = [], []
     ffmpeg = subprocess.Popen(
         [
             "ffmpeg", "-y", "-loglevel", "error",
             "-f", "image2pipe", "-framerate", str(fps), "-c:v", "png", "-i", "-",
+            *audio_in,
+            *audio_out,
             "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
             "-movflags", "+faststart",
             str(out),
@@ -105,8 +117,11 @@ def main() -> None:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
         page.on("pageerror", lambda e: print(f"sketch error: {e}", file=sys.stderr))
+        page.on("console", lambda m: m.type in ("warning", "error") and print(f"sketch {m.type}: {m.text}", file=sys.stderr))
         page.goto(url)
-        page.wait_for_function("window.ready === true")
+        page.wait_for_function("window.ready === true || window.loadError !== null")
+        if error := page.evaluate("window.loadError"):
+            sys.exit(f"sketch failed to load: {error}")
         movie = page.evaluate("window.MOVIE")
         if args.stills:
             render_stills(page, args.stills)

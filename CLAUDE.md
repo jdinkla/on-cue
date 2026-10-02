@@ -1,19 +1,53 @@
 # movie2 — agent guide
 
-A 30-second 1080p30 video about making videos with Opus 5.5, Python and p5.js,
-drawn in the style of https://jdinkla.github.io/. The video explains the
-pipeline that produced it. This file records what the first session learned,
+A short (~35 s) narrated 1080p30 video about making videos with Opus 5.5,
+Python and p5.js, drawn in the style of https://jdinkla.github.io/. The video
+explains the pipeline that produced it. **Audio first:** the narration's
+timing drives the visuals. This file records what the first session learned,
 so the next agent doesn't have to rediscover it.
 
 ## Commands
 
 ```sh
-uv run render.py                      # full movie -> out/movie.mp4 (~85 s for 900 frames)
+direnv exec /Volumes/JD/repositories/ttspy uv run narrate.py
+                                      # script.yaml -> out/narration.wav + sketch/timeline.json
+                                      # (API keys from ttspy's .envrc; only changed cues hit the API)
+uv run render.py                      # full movie with sound -> out/movie.mp4 (~100 s for 1065 frames)
 uv run render.py --stills 0 280 899   # only these frames -> out/stills/frame_NNNN.png
 uv run render.py --serve              # live preview at http://127.0.0.1:8000 (space = play/pause, slider = scrub)
 ```
 
 `out/` is git-ignored. The MP4 is a build artifact; don't commit it.
+
+## Audio-first timing
+
+- `script.yaml` holds one cue per scene: `text` (spelled for speech, e.g.
+  "p five J S", "F F mpeg"), an optional `caption` (the written form),
+  `prompt` (delivery hint), and `pause_after_s`.
+- `narrate.py` synthesizes each cue separately via ttspy (a git dependency,
+  pinned to the same revision as Polyptych-media-creator). It trims each
+  cue's leading and trailing silence, so `pause_after_s` is the gap you
+  actually hear. Whisper (`whisper-1`, word granularity) adds word start
+  times. Segments and their `.words.json` files are cached under
+  `out/narration/` by a hash of what was sent to the provider.
+- `sketch/timeline.json` is committed, so the sketch renders without API
+  access. `out/narration.wav` is not; without it, `render.py` renders a
+  silent video and warns.
+- In the sketch, each scene starts at its cue (`SCENES[].id` = cue id). The
+  movie's length is `timeline.total_s`. Inside a scene, anchor animations to
+  speech with `said(scene, 'word', nth)`, which returns scene-local seconds.
+  It matches **Whisper's spelling** ("P5", "FFmpeg", "30", "MP4"), not the
+  script's, ignoring case and punctuation. A missing word logs a console
+  warning, which `render.py` prints; check for these after editing the script.
+- Whisper's word times are approximate (±0.1–0.2 s; it gave "Python" and
+  "steps" the same time). Good enough for starting an animation, not for
+  lip-sync.
+- If a scene feels crowded, lengthen its cue's `pause_after_s` instead of
+  squeezing the animation. That's how the frames scene got its time back
+  (0.5 → 1.3 s), with no new API call.
+- To verify sync after a render: speech onsets in the MP4
+  (`silencedetect` on the audio stream) should match the cue `start_s`
+  values. Last check: within 0.04 s.
 
 ## How it works
 
@@ -47,15 +81,18 @@ uv run render.py --serve              # live preview at http://127.0.0.1:8000 (s
 
 ## Timeline structure
 
-`SCENES` in `sketch.js` holds `{start, end, nav, draw}`; times are in seconds.
-Each `draw(l)` gets the scene-local time `l`. The building blocks:
+`SCENES` in `sketch.js` holds `{id, nav, draw}`; `applyTimeline()` fills in
+`start`/`end` from the cues. Each `draw(l, scene)` gets the scene-local time
+`l`. The building blocks:
 
 - `at(l, start, dur)` gives an eased 0→1 progress value.
   `fadeUp(p, fn)` is the homepage reveal: fade in while rising 14px.
 - Each scene fades out over its last 0.4 s. The final scene doesn't, so the
   video ends on a still frame.
-- To change the length, edit `SECONDS`. `TOTAL` and `render.py` follow
-  automatically through `window.MOVIE`.
+- Never hard-code the length or the frame count: `SECONDS`/`TOTAL` come
+  from `timeline.json` and `render.py` reads them through `window.MOVIE`.
+  On-screen numbers (the "fps × s ≈ frames" line, the `range(...)` on the
+  code card, the frame strip labels) are computed from them.
 
 ## Visual style (taken from the site's `/css/dinkla-25.css`, "KLADDE")
 
@@ -107,9 +144,10 @@ was checked.
 
 ## Open points (not yet judged by the user)
 
-- **Pacing.** The pink notes in the code scene (appearing at 4.2 s of 5.5 s)
-  and the loop scene (at 2.4 s of 4 s) leave only about 1.2 s of reading time.
-  Shortening the pipeline scene would free up time.
+- **Voice.** `nova` on gpt-4o-mini-tts is a placeholder. Pronunciation was
+  checked only by transcribing it back with Whisper, not by ear.
 - **Boil.** The lines re-jitter 6× per second. That could look charming or
   nervous; the user has to decide.
-- No audio and no README yet.
+- `--serve` previews without sound.
+- No README. Moving the generic part of `narrate.py` into ttspy (a
+  script → timed-track layer) was proposed but not decided.
