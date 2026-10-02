@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>video studio</title>
+  <style>
+    html, body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+    /* Preview scrubber, hidden when render.py drives the page (?render) */
+    #scrub { position: fixed; left: 16px; right: 16px; bottom: 12px; }
+  </style>
+  <script src="vendor/p5.min.js"></script>
+  <script src="engine.js"></script>
+  <script>
+    // ?video=<slug>&style=<name> picks the scenes and the look. document.write
+    // keeps these classic scripts in order and before p5 starts on window load.
+    {
+      const q = new URLSearchParams(location.search);
+      const name = (key) => {
+        const v = q.get(key) || '';
+        if (!/^[a-z0-9-]+$/.test(v)) throw new Error(`missing or invalid ?${key}=`);
+        return v;
+      };
+      const style = name('style'), video = name('video');
+      document.write(`<link rel="stylesheet" href="../styles/${style}/fonts.css">`);
+      document.write(`<script src="../styles/${style}/style.js"><\/script>`);
+      document.write(`<script src="../videos/${video}/scenes.js"><\/script>`);
+    }
+  </script>
+</head>
+<body>
+  <input id="scrub" type="range" min="0" value="0">
+</body>
+</html>

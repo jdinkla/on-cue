@@ -1,15 +1,16 @@
-"""Render the p5.js sketch in sketch/ frame by frame and pipe it into ffmpeg.
+"""Render a video's p5.js scenes frame by frame and pipe them into ffmpeg.
 
-    uv run render.py                       # full movie with narration -> out/movie.mp4
-    uv run render.py --stills 0 150 420    # only these frames, as PNGs in out/stills/
-    uv run render.py --serve               # live preview with a scrubber in your browser
+    uv run render.py videos/<slug>                      # full movie with narration -> out/<slug>/movie.mp4
+    uv run render.py videos/<slug> --stills 0 150 420   # only these frames -> out/<slug>/stills/
+    uv run render.py videos/<slug> --serve              # live preview with a scrubber in your browser
 
 Python drives a headless Chromium via Playwright. The sketch never reads the
 clock: render.py sets the frame number, the sketch draws it, we grab the
 canvas as PNG. So rendering can be as slow as it likes; the video stays smooth.
 
-The movie's length and scene timing come from sketch/timeline.json, and its
-sound from out/narration.wav; both are written by narrate.py.
+The movie's length and scene timing come from videos/<slug>/timeline.json,
+and its sound from out/<slug>/narration.wav; both are written by narrate.py.
+engine/index.html loads the engine, the video's style and its scenes.
 """
 
 import argparse
@@ -24,10 +25,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).parent
-SKETCH = ROOT / "sketch"
-OUT = ROOT / "out"
-NARRATION = OUT / "narration.wav"
+from studio import ROOT, Video, load_video
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -36,8 +34,8 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def serve(port: int = 0) -> http.server.ThreadingHTTPServer:
-    """Serve sketch/ over HTTP (fonts and scripts don't load reliably from file://)."""
-    handler = functools.partial(QuietHandler, directory=str(SKETCH))
+    """Serve the repo over HTTP (fonts and scripts don't load reliably from file://)."""
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
@@ -48,14 +46,18 @@ def grab(page) -> bytes:
     return base64.b64decode(data_url.split(",", 1)[1])
 
 
-def render_movie(page, movie: dict, out: Path) -> None:
+def page_path(video: Video) -> str:
+    return f"engine/index.html?video={video.slug}&style={video.style}"
+
+
+def render_movie(page, movie: dict, video: Video, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     total, fps = movie["TOTAL"], movie["FPS"]
-    if NARRATION.exists():
-        audio_in = ["-i", str(NARRATION)]
+    if video.narration.exists():
+        audio_in = ["-i", str(video.narration)]
         audio_out = ["-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k"]
     else:
-        print(f"warning: {NARRATION.relative_to(ROOT)} missing, rendering without sound (run narrate.py)")
+        print(f"warning: {video.narration.relative_to(ROOT)} missing, rendering without sound (run narrate.py)")
         audio_in, audio_out = [], []
     ffmpeg = subprocess.Popen(
         [
@@ -85,8 +87,8 @@ def render_movie(page, movie: dict, out: Path) -> None:
     print(f"wrote {out}")
 
 
-def render_stills(page, frames: list[int]) -> None:
-    folder = OUT / "stills"
+def render_stills(page, video: Video, frames: list[int]) -> None:
+    folder = video.out / "stills"
     folder.mkdir(parents=True, exist_ok=True)
     for n in frames:
         page.evaluate(f"renderFrame({n})")
@@ -97,14 +99,16 @@ def render_stills(page, frames: list[int]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", type=Path, default=OUT / "movie.mp4", help="output video file")
+    parser.add_argument("video", help="videos/<slug> (or just the slug)")
+    parser.add_argument("--out", type=Path, help="output video file (default: out/<slug>/movie.mp4)")
     parser.add_argument("--stills", type=int, nargs="+", metavar="N", help="render only these frames as PNGs")
     parser.add_argument("--serve", action="store_true", help="serve the sketch for a live browser preview")
     args = parser.parse_args()
+    video = load_video(args.video)
 
     if args.serve:
         httpd = serve(8000)
-        print("preview at http://127.0.0.1:8000/  (space = play/pause, slider = scrub, Ctrl-C to stop)")
+        print(f"preview at http://127.0.0.1:8000/{page_path(video)}  (space = play/pause, slider = scrub, Ctrl-C to stop)")
         try:
             threading.Event().wait()
         except KeyboardInterrupt:
@@ -112,7 +116,7 @@ def main() -> None:
         return
 
     httpd = serve()
-    url = f"http://127.0.0.1:{httpd.server_address[1]}/index.html?render"
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/{page_path(video)}&render"
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
@@ -124,10 +128,10 @@ def main() -> None:
             sys.exit(f"sketch failed to load: {error}")
         movie = page.evaluate("window.MOVIE")
         if args.stills:
-            render_stills(page, args.stills)
+            render_stills(page, video, args.stills)
         else:
-            print(f"rendering {movie['TOTAL']} frames at {movie['FPS']} fps, {movie['W']}x{movie['H']}")
-            render_movie(page, movie, args.out)
+            print(f"rendering {video.slug} ({video.style}): {movie['TOTAL']} frames at {movie['FPS']} fps, {movie['W']}x{movie['H']}")
+            render_movie(page, movie, video, args.out or video.out / "movie.mp4")
         browser.close()
     httpd.shutdown()
 

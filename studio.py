@@ -1,0 +1,66 @@
+"""Where a video's files live. Shared by narrate.py and render.py.
+
+    videos/<slug>/script.yaml     narration cues + `style:` (input, committed)
+    videos/<slug>/scenes.js       what is drawn (committed)
+    videos/<slug>/timeline.json   written by narrate.py (committed, so renders need no API)
+    styles/<style>/               style.js, fonts.css, fonts/
+    out/<slug>/                   narration segments, narration.wav, movie.mp4, stills (ignored)
+"""
+
+import re
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).parent
+NAME = re.compile(r"^[a-z0-9-]+$")
+
+
+@dataclass(frozen=True)
+class Video:
+    slug: str
+
+    @property
+    def dir(self) -> Path:
+        return ROOT / "videos" / self.slug
+
+    @cached_property
+    def script(self) -> dict:
+        return yaml.safe_load((self.dir / "script.yaml").read_text())
+
+    @property
+    def style(self) -> str:
+        return self.script["style"]
+
+    @property
+    def timeline(self) -> Path:
+        return self.dir / "timeline.json"
+
+    @property
+    def out(self) -> Path:
+        return ROOT / "out" / self.slug
+
+    @property
+    def segments(self) -> Path:
+        return self.out / "narration"
+
+    @property
+    def narration(self) -> Path:
+        return self.out / "narration.wav"
+
+
+def load_video(arg: str) -> Video:
+    """Accept `videos/<slug>`, a path to it, or just `<slug>`."""
+    slug = Path(arg).name
+    if not NAME.match(slug):
+        raise SystemExit(f"invalid video name {slug!r}: use lowercase letters, digits and dashes")
+    video = Video(slug)
+    if not (video.dir / "script.yaml").exists():
+        known = ", ".join(sorted(p.name for p in (ROOT / "videos").iterdir() if p.is_dir()))
+        raise SystemExit(f"no videos/{slug}/script.yaml (videos: {known})")
+    style = video.script.get("style", "")
+    if not NAME.match(style) or not (ROOT / "styles" / style / "style.js").exists():
+        raise SystemExit(f"videos/{slug}/script.yaml: unknown style {style!r}")
+    return video

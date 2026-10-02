@@ -1,7 +1,7 @@
 [project]
 name = "movie2"
 version = "0.1.0"
-description = "A 30-second video about making videos with Opus 5.5, Python and p5.js"
+description = "Video studio: narrated explainer videos drawn with p5.js, timed by their audio, rendered with Playwright and ffmpeg"
 requires-python = ">=3.12"
 dependencies = ["playwright>=1.55", "pyyaml>=6.0", "ttspy"]
 

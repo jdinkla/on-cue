@@ -1,18 +1,19 @@
-"""Synthesize script.yaml cue by cue with ttspy; write the narration and its timeline.
+"""Synthesize a video's script.yaml cue by cue with ttspy; write the narration and its timeline.
 
-    direnv exec /Volumes/JD/repositories/ttspy uv run narrate.py   # API keys come from ttspy's .envrc
-    ... uv run narrate.py --force                                  # re-synthesize every cue
+    uv run narrate.py videos/<slug>            # API keys via .envrc (direnv)
+    uv run narrate.py videos/<slug> --force    # re-synthesize every cue
 
 Each cue becomes its own WAV, so its duration is measured, not estimated.
 Cues are cached by a hash of what was sent to the provider: editing one
-cue's text re-synthesizes only that cue.
+cue's text re-synthesizes only that cue. With everything cached, no API
+keys are needed (e.g. after only changing pauses).
 
 Each cue's leading and trailing silence is trimmed, so pause_after_s is the
 gap you actually hear. Whisper then supplies word-level start times (cached
 next to the segment as .words.json), so the sketch can sync to spoken words.
 
-Writes out/narration/<nn>-<id>-<hash>.wav, out/narration.wav, and
-sketch/timeline.json ({total_s, cues: [{id, start_s, duration_s, caption, words}]}).
+Writes out/<slug>/narration/<nn>-<id>-<hash>.wav, out/<slug>/narration.wav, and
+videos/<slug>/timeline.json ({total_s, cues: [{id, start_s, duration_s, caption, words}]}).
 """
 
 import argparse
@@ -20,16 +21,14 @@ import array
 import hashlib
 import json
 import wave
+from functools import cache
 from pathlib import Path
 
-import yaml
 from openai import OpenAI
 from tts.client import TTSClient
 
-ROOT = Path(__file__).parent
-SEGMENTS = ROOT / "out" / "narration"
-NARRATION = ROOT / "out" / "narration.wav"
-TIMELINE = ROOT / "sketch" / "timeline.json"
+from studio import ROOT, load_video
+
 SILENCE = 180  # 16-bit amplitude, about -45 dBFS
 KEEP_S = 0.04  # margin left around speech so word edges are not clipped
 
@@ -55,17 +54,22 @@ def trim_silence(params: wave._wave_params, data: bytes) -> tuple[bytes, float]:
     return samples[first:last].tobytes(), first / params.nchannels / params.framerate
 
 
-def transcribe_words(segment: Path, whisper: OpenAI) -> list[dict]:
+@cache
+def whisper() -> OpenAI:
+    return OpenAI()  # created on first use, so fully cached runs need no API key
+
+
+def transcribe_words(segment: Path) -> list[dict]:
     """Word start/end times within the segment file, cached next to it."""
-    cache = segment.with_suffix(".words.json")
-    if not cache.exists():
+    cached = segment.with_suffix(".words.json")
+    if not cached.exists():
         with segment.open("rb") as f:
-            result = whisper.audio.transcriptions.create(
+            result = whisper().audio.transcriptions.create(
                 model="whisper-1", file=f, response_format="verbose_json", timestamp_granularities=["word"]
             )
         words = [{"word": w.word, "start": w.start, "end": w.end} for w in result.words or []]
-        cache.write_text(json.dumps(words, indent=1) + "\n")
-    return json.loads(cache.read_text())
+        cached.write_text(json.dumps(words, indent=1) + "\n")
+    return json.loads(cached.read_text())
 
 
 def cue_prompt(voice: dict, cue: dict) -> str | None:
@@ -79,24 +83,23 @@ def cue_key(voice: dict, cue: dict) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--script", type=Path, default=ROOT / "script.yaml")
+    parser.add_argument("video", help="videos/<slug> (or just the slug)")
     parser.add_argument("--force", action="store_true", help="ignore cached segments")
     args = parser.parse_args()
 
-    script = yaml.safe_load(args.script.read_text())
-    voice, cues = script["voice"], script["cues"]
+    video = load_video(args.video)
+    voice, cues = video.script["voice"], video.script["cues"]
     client = TTSClient(provider=voice["provider"])
-    whisper = OpenAI()
-    SEGMENTS.mkdir(parents=True, exist_ok=True)
+    video.segments.mkdir(parents=True, exist_ok=True)
 
     params = None
     audio: list[bytes] = []
     timeline: list[dict] = []
     cursor = 0.0
     for i, cue in enumerate(cues):
-        segment = SEGMENTS / f"{i:02d}-{cue['id']}-{cue_key(voice, cue)}.wav"
+        segment = video.segments / f"{i:02d}-{cue['id']}-{cue_key(voice, cue)}.wav"
         if args.force or not segment.exists():
-            for stale in SEGMENTS.glob(f"{i:02d}-{cue['id']}-*"):
+            for stale in video.segments.glob(f"{i:02d}-{cue['id']}-*"):
                 stale.unlink()
             result = client.generate_audio(
                 text=cue["text"],
@@ -129,20 +132,20 @@ def main() -> None:
             "caption": " ".join(cue.get("caption", cue["text"]).split()),
             "words": [
                 {"word": w["word"], "start_s": round(cursor + max(0.0, w["start"] - cut), 3)}
-                for w in transcribe_words(segment, whisper)
+                for w in transcribe_words(segment)
             ],
         })
         print(f"  {cue['id']:10} {cursor:6.2f}s  +{duration:5.2f}s speech  +{pause:.1f}s pause  ({status})")
         cursor += duration + pause
 
     assert params is not None
-    with wave.open(str(NARRATION), "wb") as out:
+    with wave.open(str(video.narration), "wb") as out:
         out.setnchannels(params.nchannels)
         out.setsampwidth(params.sampwidth)
         out.setframerate(params.framerate)
         out.writeframes(b"".join(audio))
-    TIMELINE.write_text(json.dumps({"total_s": round(cursor, 3), "cues": timeline}, indent=2) + "\n")
-    print(f"total {cursor:.2f}s -> {NARRATION.relative_to(ROOT)}, {TIMELINE.relative_to(ROOT)}")
+    video.timeline.write_text(json.dumps({"total_s": round(cursor, 3), "cues": timeline}, indent=2) + "\n")
+    print(f"total {cursor:.2f}s -> {video.narration.relative_to(ROOT)}, {video.timeline.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

@@ -1,153 +1,173 @@
-# movie2 — agent guide
+# Video studio — agent guide
 
-A short (~35 s) narrated 1080p30 video about making videos with Opus 5.5,
-Python and p5.js, drawn in the style of https://jdinkla.github.io/. The video
-explains the pipeline that produced it. **Audio first:** the narration's
-timing drives the visuals. This file records what the first session learned,
-so the next agent doesn't have to rediscover it.
+Narrated 1080p30 explainer videos, drawn with p5.js and rendered by Python
+(Playwright + ffmpeg). **Audio first:** each video's narration is synthesized
+before anything is drawn, and its timing drives the visuals. One repo, many
+videos, swappable styles. This file holds what earlier sessions learned, so
+the next agent doesn't have to rediscover it.
+
+## Layout
+
+```
+engine/            engine.js (playback, timeline, said(), reveals, scrubber), index.html, vendor/p5.min.js
+styles/<style>/    style.js (tokens, STYLE hooks, drawing primitives), fonts.css, fonts/, STYLE.md
+videos/<slug>/     script.yaml (style + narration cues), scenes.js, timeline.json, NOTES.md
+narrate.py         script.yaml -> narration audio + timeline.json   (ttspy TTS, Whisper word times)
+render.py          scenes -> frames -> ffmpeg -> MP4 with narration (Playwright, headless Chromium)
+studio.py          where a video's files live (shared by both)
+out/<slug>/        narration segments + cache, narration.wav, movie.mp4, stills (git-ignored)
+```
+
+Existing: style `kladde` (jdinkla.github.io), video `how-to-make-videos`.
 
 ## Commands
 
+`just --list` shows the shortcuts: `narrate`, `render`, `build`, `preview`, and
+for review `stills`, `sheet`, `verify` (`probe` + `sync` + `contact`). Each
+takes the video as an optional first argument. Underneath:
+
 ```sh
-direnv exec /Volumes/JD/repositories/ttspy uv run narrate.py
-                                      # script.yaml -> out/narration.wav + sketch/timeline.json
-                                      # (API keys from ttspy's .envrc; only changed cues hit the API)
-uv run render.py                      # full movie with sound -> out/movie.mp4 (~100 s for 1065 frames)
-uv run render.py --stills 0 280 899   # only these frames -> out/stills/frame_NNNN.png
-uv run render.py --serve              # live preview at http://127.0.0.1:8000 (space = play/pause, slider = scrub)
+uv run narrate.py videos/<slug>                   # only changed cues hit the API; fully cached runs need no keys
+uv run render.py videos/<slug>                    # -> out/<slug>/movie.mp4 (~100 s for ~1000 frames)
+uv run render.py videos/<slug> --stills 0 280 899 # -> out/<slug>/stills/frame_NNNN.png
+uv run render.py videos/<slug> --serve            # preview with scrubber (space = play/pause), no sound
 ```
 
-`out/` is git-ignored. The MP4 is a build artifact; don't commit it.
+API keys (`OPENAI_API_KEY` for TTS and Whisper; ElevenLabs/Google for other
+voices) come from `.envrc`, loaded by direnv (`direnv allow` once). It holds
+no secrets: each key is fetched from gopass (`$(gopass show shared/tcp26/...)`),
+the same as in ttspy, so it is committed. Never print the *resolved*
+environment. For a one-off command without the direnv hook, use
+`direnv exec . <cmd>`.
 
-## Audio-first timing
+## Making a new video
 
-- `script.yaml` holds one cue per scene: `text` (spelled for speech, e.g.
-  "p five J S", "F F mpeg"), an optional `caption` (the written form),
-  `prompt` (delivery hint), and `pause_after_s`.
-- `narrate.py` synthesizes each cue separately via ttspy (a git dependency,
-  pinned to the same revision as Polyptych-media-creator). It trims each
-  cue's leading and trailing silence, so `pause_after_s` is the gap you
-  actually hear. Whisper (`whisper-1`, word granularity) adds word start
-  times. Segments and their `.words.json` files are cached under
-  `out/narration/` by a hash of what was sent to the provider.
-- `sketch/timeline.json` is committed, so the sketch renders without API
-  access. `out/narration.wav` is not; without it, `render.py` renders a
-  silent video and warns.
-- In the sketch, each scene starts at its cue (`SCENES[].id` = cue id). The
-  movie's length is `timeline.total_s`. Inside a scene, anchor animations to
-  speech with `said(scene, 'word', nth)`, which returns scene-local seconds.
-  It matches **Whisper's spelling** ("P5", "FFmpeg", "30", "MP4"), not the
-  script's, ignoring case and punctuation. A missing word logs a console
-  warning, which `render.py` prints; check for these after editing the script.
-- Whisper's word times are approximate (±0.1–0.2 s; it gave "Python" and
-  "steps" the same time). Good enough for starting an animation, not for
-  lip-sync.
-- If a scene feels crowded, lengthen its cue's `pause_after_s` instead of
-  squeezing the animation. That's how the frames scene got its time back
-  (0.5 → 1.3 s), with no new API call.
-- To verify sync after a render: speech onsets in the MP4
-  (`silencedetect` on the audio stream) should match the cue `start_s`
-  values. Last check: within 0.04 s.
+1. **Pin the brief** with the user: topic, audience, length, and style
+   (existing, or a new one; see below). Ask; don't guess.
+2. `videos/<slug>/script.yaml`: `style:`, a `voice:` block, and one cue per
+   scene: `id`, `text` (spelled for speech: "p five J S", "F F mpeg"),
+   optional `caption` (written form), `prompt` (delivery hint) and
+   `pause_after_s`. Budget about 2.6 spoken words per second.
+3. `uv run narrate.py videos/<slug>` gives the real durations and word times.
+   Check the cue lengths against how much each scene has to show *before*
+   drawing anything. A crowded scene gets a longer pause, not faster animation.
+4. `videos/<slug>/scenes.js`: `SCENES = [{id, nav, draw(l, scene)}]` in cue
+   order (ids must match), with reveals anchored via `said(scene, 'word')`.
+5. Render stills, review, fix; then the full render; then the checks below.
+6. Write down what is specific to this video in `videos/<slug>/NOTES.md`, and
+   what is general in this file.
 
-## How it works
+## Making a new style
 
-- `sketch/sketch.js` is the p5.js sketch. `render.py` serves `sketch/` over a
-  local HTTP server, opens `index.html?render` in headless Chromium through
-  Playwright, and for each frame `n` calls `renderFrame(n)` and then `grab()`.
-  `grab()` returns `canvas.toDataURL('image/png')`. Python decodes the base64
-  and writes the PNG bytes to ffmpeg's stdin (`-f image2pipe -c:v png`), which
-  encodes `libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart`.
-- **Time comes only from `frame`.** Never use `millis()` or `frameCount` for
-  animation. Use `t = frame / FPS`. This is what makes the render deterministic:
-  a slow frame grab can't cause stutter. The line wobble ("boil") also reads
-  `frame` (`Math.floor(frame / 5)`).
-- Serve over HTTP, not `file://`: fonts and scripts load reliably that way.
-  `serve(0)` picks a free port.
-- `pixelDensity(1)` plus a 1920×1080 viewport with `device_scale_factor=1`
-  makes the canvas exactly the video size.
-- **Wait for fonts.** The sketch sets `window.ready = true` only after
-  `document.fonts.load()` has resolved for all three families, and `render.py`
-  waits for that with `wait_for_function`. Without this, the first frames
-  render in fallback fonts.
-- In p5 1.x, `redraw()` runs synchronously, so evaluating `renderFrame(n)` and
-  then `grab()` is safe. `noLoop()` in `setup()` still draws once; that's fine.
-- `push()`/`pop()` wrap `drawingContext.save()`/`restore()`, so `globalAlpha`,
-  `clip()`, shadows and `setLineDash` set inside a push/pop stay scoped to it.
-  The `fadeUp`, `swipe`, `shadowed` and `panel` helpers rely on this.
-- Everything is vendored (fonts, `p5.min.js` 1.11.13), so renders work offline
-  and come out identical every time. I chose p5 1.x over 2.x (2.3.4 at the
-  time) on purpose, because I know the 1.x API far more reliably. Only upgrade
-  if you need a 2.x feature, and re-check the stills afterwards.
+What worked for `kladde`: fetch the reference's CSS and take a screenshot
+(Playwright MCP), then write down tokens (colours, fonts and their weights),
+motifs (borders, highlights, rules, decorations) and motion (reveal easing),
+and reuse exact assets where possible (SVG paths copied from the CSS). Vendor
+the fonts (check their licences) and record the result in `STYLE.md`.
 
-## Timeline structure
+A style is `styles/<name>/style.js` + `fonts.css` + `fonts/`. Its contract
+with the engine is only `STYLE = { fonts, setup(), paper(), under(t), over(t) }`;
+everything else (`C`, text helpers, primitives) is between the style and the
+scenes that use it. **Scenes written for one style call that style's
+primitives**, so switching an existing video to another style means porting
+its scenes, unless the new style provides functions with the same names.
 
-`SCENES` in `sketch.js` holds `{id, nav, draw}`; `applyTimeline()` fills in
-`start`/`end` from the cues. Each `draw(l, scene)` gets the scene-local time
-`l`. The building blocks:
+## The engine contract
 
-- `at(l, start, dur)` gives an eased 0→1 progress value.
-  `fadeUp(p, fn)` is the homepage reveal: fade in while rising 14px.
-- Each scene fades out over its last 0.4 s. The final scene doesn't, so the
-  video ends on a still frame.
-- Never hard-code the length or the frame count: `SECONDS`/`TOTAL` come
-  from `timeline.json` and `render.py` reads them through `window.MOVIE`.
-  On-screen numbers (the "fps × s ≈ frames" line, the `range(...)` on the
-  code card, the frame strip labels) are computed from them.
+- `engine/index.html?video=<slug>&style=<name>[&render]` loads, in order:
+  p5, `engine.js`, `styles/<name>/style.js` and `fonts.css`, then
+  `videos/<slug>/scenes.js` (via `document.write`, so it all runs before p5
+  starts on window load). All classic scripts share global scope, as p5
+  global mode requires.
+- The engine provides `W`, `H`, `FPS`, `SECONDS`, `TOTAL`, `frame`,
+  `TIMELINE`, `said()`, `activeScene(t)`, `at()`, `easeOut`, `easeInOut`,
+  `clamp01`, `fadeUp()` and `pad()`.
+- **Time comes only from `frame`.** Never use `millis()` or `frameCount`; use
+  `t = frame / FPS`. This is what makes rendering deterministic: a slow frame
+  grab can't cause stutter. Hand-drawn wobble ("boil") also reads `frame`.
+- Each scene starts at its cue and ends where the next cue starts. It fades
+  out over its last 0.4 s, except the final scene. `SECONDS`/`TOTAL` come
+  from `timeline.json`: never hard-code length or frame counts, and compute
+  on-screen numbers from them.
+- `said(scene, word, nth)` returns the scene-local second at which the word
+  is spoken. It matches **Whisper's spelling** ("P5", "FFmpeg", "30", "MP4"),
+  ignoring case and punctuation. A miss logs a console warning, which
+  `render.py` prints. Whisper's times are approximate (±0.1–0.2 s): fine for
+  starting animations, not for lip-sync.
+- Seeds (`noiseSeed(8)`, `randomSeed(8)`) are set before `STYLE.setup()`;
+  keep that order, or the paper grain changes.
 
-## Visual style (taken from the site's `/css/dinkla-25.css`, "KLADDE")
+## Audio first (narrate.py)
 
-- Paper `#FCFCF9` with faint grain (never cream). Ink `#17181A`, body text
-  `#202225`, muted `#4B5563`. Accents: teal `#0F766E`, pink `#BE185D`.
-  Highlighters: yellow `#FFE34D`, pink `#FF6BAE`, teal `#00C7B7`.
-- Fonts: **Excalifont** for display and hand-written notes; it has a single
-  weight, so never fake bold. **Atkinson Hyperlegible Next** for body text; its
-  zero has a slash, which is intended. **Fragment Mono** for code.
-- Motifs, all reproduced in the sketch: highlighter swipes (the exact SVG blob
-  paths copied from the CSS), a wavy rule under the header, panels with wobbly
-  borders and a pencil shadow, teal number blobs (`doodle-num`), a taped photo,
-  pink hand-written doodle notes with arrows, and a pink rubber-stamp colophon.
-  A marker underline goes under one display word at a time.
+- Each cue is synthesized on its own via ttspy (git dependency, pinned to the
+  same revision as Polyptych-media-creator), so durations are measured, not
+  estimated. Neighbouring text is passed along for prosody (used by ElevenLabs).
+- Leading and trailing silence is trimmed (-45 dBFS, 40 ms margin), so
+  `pause_after_s` is the gap you actually hear. Before trimming, gaps varied
+  by up to 0.65 s.
+- Segments are cached as `out/<slug>/narration/<nn>-<id>-<hash>.wav`, where
+  the hash covers what was sent (provider, model, voice, text, prompt). Their
+  Whisper words are cached next to them as `.words.json`. Changing only
+  pauses or captions costs nothing.
+- `timeline.json` is committed, so renders need no API access.
+  `narration.wav` is not; without it, `render.py` renders silently and warns.
 
-## Gotchas hit in this session
+## How rendering works (render.py)
 
-- **Playwright version ↔ browser build.** The Python `playwright` package pins
-  one specific Chromium build. After installing or upgrading it, run
-  `uv run playwright install --only-shell chromium` (about 94 MB). Otherwise
-  `launch()` fails with "Executable doesn't exist".
-- **Fragment Mono ligatures.** Canvas 2D has no switch for turning ligatures
-  off, so `=>` renders as `⇒`. Inserting a zero-width non-joiner did **not**
-  help. What works is drawing `=` and `>` as separate tokens, i.e. separate
-  `text()` calls. Watch for this with other operators too (`->`, `!=`, `<=`).
-- **Layout collisions.** Display text at 150–170px is wider than you'd guess.
-  Measure with `textWidth` and check stills before placing things next to it.
-- **The Playwright MCP tool** saves screenshots only inside the project root,
-  under `.playwright-mcp/`. That folder is git-ignored; delete it when done.
-- Every `uv` call prints a `VIRTUAL_ENV=… does not match` warning. It comes
-  from the user's shell environment and is harmless; filter it out with grep.
+- `render.py` serves the repo root over HTTP (`file://` breaks font and
+  script loading) and drives headless Chromium with a 1920×1080 viewport at
+  `device_scale_factor=1` (`pixelDensity(1)` in the engine). It waits for
+  `window.ready`, which is set after the timeline and every font in
+  `STYLE.fonts` have loaded; otherwise the first frames use fallback fonts.
+- For each frame: `renderFrame(n)`, then `grab()` (`canvas.toDataURL`, PNG).
+  The bytes go to ffmpeg's stdin (`image2pipe`), with the narration as the
+  second input: `libx264 -crf 18 -pix_fmt yuv420p`, AAC 192k, `+faststart`.
+- p5 1.11.13 is vendored on purpose; I know the 1.x API far more reliably
+  than 2.x. In 1.x, `redraw()` is synchronous, and `push()`/`pop()` wrap
+  `save()`/`restore()`, so `globalAlpha`, clips, shadows and line dashes stay
+  scoped.
 
 ## Checking your work
 
-I can't watch a video. What I can do is look at frames:
+I can't watch or hear a video. What I can check:
 
-1. `uv run render.py --stills …` at frames chosen per scene: the moment
-   elements enter, mid-scene, and the last frame (899). Read the PNGs.
-2. After a full render, build a contact sheet from the **encoded** MP4. It
-   catches encoding problems and broken transitions:
-   ```sh
-   ffmpeg -y -i out/movie.mp4 -vf "fps=1,scale=384:-1,tile=6x5:padding=4:color=gray" -frames:v 1 out/contact.png
-   ```
-3. Check frame count, duration and pixel format with `ffprobe`.
+1. **Stills** at chosen frames: when elements enter, mid-scene, the last
+   frame. Read the PNGs. A tiled sheet of many stills is a quick first pass:
+   `ffmpeg -pattern_type glob -i 'out/<slug>/stills/*.png' -vf "scale=480:-1,tile=4x5" -frames:v 1 sheet.png`.
+2. **The encoded MP4**: a contact sheet at 1 fps (`fps=1,scale=384:-1,tile=6x5`)
+   and `ffprobe` for streams, frame count and duration.
+3. **Sync**: speech onsets in the MP4 (`silencedetect=noise=-45dB:d=0.45` on
+   the audio stream) should match the cue `start_s` values. Last measured:
+   within 0.04 s.
+4. **Pronunciation**: transcribe the cues back with Whisper and compare.
+   That shows the words are recognisable, not that they sound good.
+5. **Refactors**: hash stills before and after (`shasum`). The engine/style/
+   video split was verified this way: 213 of 213 sampled frames identical.
 
-Stills only catch problems with layout, overflow, fonts and colors. Timing,
-reading time and smoothness need a human. Say so plainly; don't claim motion
-was checked.
+Timing feel, voice quality and smoothness need a human. Say so plainly.
 
-## Open points (not yet judged by the user)
+## Gotchas
 
-- **Voice.** `nova` on gpt-4o-mini-tts is a placeholder. Pronunciation was
-  checked only by transcribing it back with Whisper, not by ear.
-- **Boil.** The lines re-jitter 6× per second. That could look charming or
-  nervous; the user has to decide.
-- `--serve` previews without sound.
-- No README. Moving the generic part of `narrate.py` into ttspy (a
-  script → timed-track layer) was proposed but not decided.
+- **Playwright version ↔ browser build.** The `playwright` package pins one
+  Chromium build. After installing or upgrading it, run
+  `uv run playwright install --only-shell chromium` (~94 MB).
+- **Mono-font ligatures.** Canvas 2D can't turn ligatures off: Fragment Mono
+  draws `=>` as `⇒`. A zero-width non-joiner does **not** help; draw the
+  characters as separate tokens (separate `text()` calls).
+- **Big display text** is wider than you'd guess. Measure with `textWidth`
+  and check stills before placing anything next to it.
+- **On-screen facts must match the render**: "30 seconds" or "900 frames"
+  in text become wrong once the audio sets the length. Compute them.
+- **Playwright MCP screenshots** can only be saved under the project root
+  (`.playwright-mcp/`, git-ignored). Delete it when done.
+- `uv` prints `VIRTUAL_ENV=… does not match` in every call. It comes from the
+  user's shell and is harmless; filter it with grep.
+- zsh expands `=word` in commands: `echo ======` fails. Use other separators.
+
+## Open points (studio-wide)
+
+- Moving the generic part of `narrate.py` into ttspy (a script → timed-track
+  layer) was proposed, not decided.
+- `--serve` has no sound; there are no captions or subtitles yet (the
+  `caption` fields are ready for that).
+- No README.

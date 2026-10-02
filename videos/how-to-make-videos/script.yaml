@@ -1,4 +1,4 @@
-# Narration for movie2 — the input to text-to-speech.
+# how-to-make-videos: narration (the input to text-to-speech) and style.
 #
 # Audio-first: each cue is synthesized on its own, its measured duration plus
 # pause_after_s sets when the next cue (and its scene) starts. The sketch
@@ -7,6 +7,8 @@
 #   text     what the TTS model says; spelled for speech ("p five J S", "F F mpeg")
 #   caption  what subtitles show (defaults to text)
 #   prompt   delivery hint, sent to models that take one (OpenAI instructions, Gemini)
+
+style: kladde           # styles/<name>/: look, fonts and drawing primitives
 
 voice:
   provider: openai
