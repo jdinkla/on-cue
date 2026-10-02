@@ -1,9 +1,11 @@
 ---
 id: TASK-1
 title: Make the next video
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-02 13:21'
+updated_date: '2026-10-02 15:47'
 labels: []
 dependencies: []
 references:
@@ -29,3 +31,11 @@ Topic, audience, length and style are not decided yet: they come from Jörn.
 - [ ] #3 Rendered with `just build`; `just verify` passes (streams, sync near cue starts)
 - [ ] #4 Anything the skill or CLAUDE.md got wrong or missed is fixed there
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Brief, script approval, narrate, scenes, stills, render, verify: done in session 2026-10-02 (video ai-took-a-different-path, commit b553c4a).
+2. Close AC #3: render with `just build ai-took-a-different-path` (narration fully cached) and run `just verify`.
+3. Close AC #4: the make-video skill was not linked into ~/.claude/skills on this machine; recreate the link as CLAUDE.md describes and confirm it resolves. Record any other skill/CLAUDE.md gaps found.
+<!-- SECTION:PLAN:END -->
