@@ -1,0 +1,86 @@
+# ai-took-a-different-path: narration (the input to text-to-speech) and style.
+#
+# Explains https://jdinkla.github.io/science/2025/12/30/ai-took-a-different-path.html
+# in ~90 s for a tech-curious general audience: six claims about AI from 2016,
+# each with its 2025 verdict. Third person: the synthetic voice doesn't speak
+# as Jörn.
+#
+#   text     what the TTS model says; spelled for speech ("twenty sixteen")
+#   caption  what subtitles show (defaults to text)
+#   prompt   delivery hint, sent to models that take one (OpenAI instructions, Gemini)
+
+style: kladde
+
+voice:
+  provider: openai
+  model: gpt-4o-mini-tts
+  voice: nova
+  output_format: wav
+  prompt: >-
+    A thoughtful narrator looking back on old predictions. Warm, calm,
+    a little wry about being wrong. Conversational, not a documentary
+    voice, not salesy.
+
+cues:
+  - id: intro
+    text: >-
+      In twenty sixteen, Jörn Dinkla wrote down six things AI could not do,
+      and would not do before twenty twenty-five. Nine years later, he
+      checked his list.
+    caption: >-
+      In 2016, Jörn Dinkla wrote down six things AI could not do, and would
+      not do before 2025. Nine years later, he checked his list.
+    pause_after_s: 0.8
+
+  - id: general
+    text: >-
+      One: AI is a narrow specialist. Then language models learned to
+      translate, summarize and write code, all in one. Not general, but no
+      longer narrow. Contested.
+    prompt: Say "Contested" as a short verdict, after a beat.
+    pause_after_s: 0.7
+
+  - id: understand
+    text: >-
+      Two: AI can't understand. Models learned meaning from how words are
+      used, without anyone telling them what anything means. Refuted, at
+      least in practice.
+    prompt: Say "Refuted" as a short verdict, after a beat.
+    pause_after_s: 0.7
+
+  - id: creative
+    text: >-
+      Three: AI isn't creative. It didn't need to be brilliant. Good enough,
+      cheaper and faster was enough to change the economy. Refuted, in
+      practice.
+    prompt: Say "Refuted" as a short verdict, after a beat.
+    pause_after_s: 0.7
+
+  - id: introspection
+    text: >-
+      Four: AI can't look at itself. Now models write out their reasoning and
+      flag their own doubts. Shallow, but useful. Partly refuted.
+    prompt: Say "Partly refuted" as a short verdict, after a beat.
+    pause_after_s: 0.7
+
+  - id: consciousness
+    text: >-
+      Five: AI has no consciousness. That one still holds. No machine shows
+      any sign of inner experience.
+    prompt: Slower and plainer here; this is the one prediction that held.
+    pause_after_s: 0.9
+
+  - id: appear
+    text: >-
+      Six: AI only appears intelligent. But if it does the work, the
+      difference stops mattering. First, it's not real intelligence. Then,
+      it's good enough. Then, why wouldn't we use it?
+    prompt: The three stages with a slight build, the last one almost amused.
+    pause_after_s: 0.9
+
+  - id: takeaway
+    text: >-
+      The limits were real. What he misjudged was which ones would matter.
+      AI took a different path.
+    prompt: Calm and reflective; land the last sentence.
+    pause_after_s: 1.8
