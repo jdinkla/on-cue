@@ -61,8 +61,12 @@ environment. For a one-off command without the direnv hook, use
 
 ## Making a new video
 
-1. **Pin the brief** with the user: topic, audience, length, and style
-   (existing, or a new one; see below). Ask; don't guess.
+1. **Pin the brief** with the user: topic, audience, length, style
+   (existing, or a new one; see below), and perspective: when the video is
+   about a person's own text, the synthetic voice speaks in the third person
+   unless the user decides otherwise. Ask; don't guess. For a video about an
+   existing text, read the full source (e.g. `curl` and extract the article
+   body), not a summary; examples you invent to illustrate it go in `NOTES.md`.
 2. `videos/<slug>/script.yaml`: `style:`, a `voice:` block, and one cue per
    scene: `id`, `text` (spelled for speech: "p five J S", "F F mpeg"),
    optional `caption` (written form), `prompt` (delivery hint) and

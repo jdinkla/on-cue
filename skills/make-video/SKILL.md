@@ -26,7 +26,8 @@ Audio first: the narration is produced before anything is drawn, and its
 measured timing drives the visuals. Writing scenes before the narration exists
 means guessing at timing, and that is the rework this studio exists to avoid.
 
-1. **Pin the brief with the user**: topic, audience, length, and style
+1. **Pin the brief with the user**: topic, audience, length, perspective
+   (first or third person, when the video is about someone's own text), and style
    (`just videos` lists existing videos and their styles; `ls styles/`). These
    are the user's decisions; ask rather than guess. A new style is a project
    of its own (see "Making a new style" in the guide), so say so if one is

@@ -8,6 +8,10 @@ drawn. The measured length of each spoken line sets when its scene starts and
 ends, and word times from Whisper trigger the animations within a scene. One
 repo holds many videos, and each video picks a visual style.
 
+![Last frame of ai-took-a-different-path: a hand-drawn 2016 checklist of six claims about AI, each marked with its 2025 verdict](docs/example-still.jpg)
+
+*The last frame of `ai-took-a-different-path`, rendered in the `kladde` style.*
+
 ## How it works
 
 1. `script.yaml` holds the narration, one cue per scene.
@@ -64,15 +68,18 @@ studio.py     where a video's files live
 skills/       the make-video skill for Claude Code
 out/<v>/      narration cache, narration.wav, timeline.json, movie.mp4, stills
 examples/     a trimmed timeline.json, to show the format
+docs/         the example still above (the one rendered image kept in git)
 ```
 
 Generated files live in `out/` and are never committed. `just backup` keeps
 them; re-narrating instead makes a new take with new timings.
 
 Existing: style `kladde` (the hand-drawn look of
-[jdinkla.github.io](https://jdinkla.github.io/)) and video
-`how-to-make-videos` (~35 s, about this studio itself). It is the first
-example, not a dependency.
+[jdinkla.github.io](https://jdinkla.github.io/)) and two videos:
+`how-to-make-videos` (~35 s, about this studio itself; the first example, not
+a dependency) and `ai-took-a-different-path` (~83 s, explains
+[an article](https://jdinkla.github.io/science/2025/12/30/ai-took-a-different-path.html)
+about six AI predictions from 2016).
 
 ## Made with AI
 
