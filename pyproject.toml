@@ -6,4 +6,4 @@ requires-python = ">=3.12"
 dependencies = ["playwright>=1.55", "pyyaml>=6.0", "ttspy"]
 
 [tool.uv.sources]
-ttspy = { git = "ssh://git@github.com/jdinkla/ttspy.git", rev = "f2fd6cdea3838c821296b4871f2d5d3e62041d51" }
+ttspy = { git = "ssh://git@github.com/jdinkla/ttspy.git", tag = "v0.2.0" }

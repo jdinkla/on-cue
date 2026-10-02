@@ -107,18 +107,27 @@ its scenes, unless the new style provides functions with the same names.
 
 ## Audio first (narrate.py)
 
-- Each cue is synthesized on its own via ttspy (git dependency, pinned to the
-  same revision as Polyptych-media-creator), so durations are measured, not
+`narrate.py` is a thin adapter. Synthesis lives in ttspy (`synthesize_script`,
+git dependency pinned to tag `v0.2.0`, repo in `/Volumes/JD/repositories/ttspy`);
+Whisper word times and `timeline.json` live here.
+
+- ttspy synthesizes each cue on its own, so durations are measured, not
   estimated. Neighbouring text is passed along for prosody (used by ElevenLabs).
-- Leading and trailing silence is trimmed (-45 dBFS, 40 ms margin), so
+- ttspy trims leading and trailing silence (-45 dBFS, 40 ms margin), so
   `pause_after_s` is the gap you actually hear. Before trimming, gaps varied
-  by up to 0.65 s.
-- Segments are cached as `out/<slug>/narration/<nn>-<id>-<hash>.wav`, where
-  the hash covers what was sent (provider, model, voice, text, prompt). Their
-  Whisper words are cached next to them as `.words.json`. Changing only
-  pauses or captions costs nothing.
+  by up to 0.65 s. ttspy reports how much it cut from each cue's start;
+  `narrate.py` subtracts that from the Whisper word times.
+- ttspy caches segments as `out/<slug>/narration/<nn>-<id>-<hash>.wav`; the
+  hash covers what was sent (provider, model, voice, text, prompt). Their
+  Whisper words are cached next to them as `.words.json` (removed with a stale
+  segment). Changing only pauses or captions costs nothing. The naming is a
+  compatibility contract with ttspy: changing it there re-synthesizes every
+  cue, and new audio shifts every timeline.
 - `timeline.json` is committed, so renders need no API access.
   `narration.wav` is not; without it, `render.py` renders silently and warns.
+- The output format must be WAV: `format:` in the `voice:` block, default
+  `wav` (OpenAI). For ElevenLabs set `format: wav_24000`; `wav_44100` is
+  refused below its Pro tier (checked 2026-10-02).
 
 ## How rendering works (render.py)
 
@@ -175,10 +184,8 @@ Timing feel, voice quality and smoothness need a human. Say so plainly.
 ## Open work
 
 Tracked on the Backlog.md board (`backlog task list --plain`), not here.
-Cross-repo: the generic part of `narrate.py` moves into ttspy as a
-script → timed-track layer (decided 2026-10-02). It is tracked as ttspy
-TASK-1, movie2 TASK-2 and Polyptych-media-creator TASK-120; those repos are
-in `/Volumes/JD/repositories/`.
+Cross-repo: Polyptych-media-creator TASK-120 moves its audio pipeline onto
+the same ttspy layer (repos in `/Volumes/JD/repositories/`).
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.52.0 -->
