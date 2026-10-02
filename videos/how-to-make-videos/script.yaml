@@ -13,7 +13,7 @@ style: kladde           # styles/<name>/: look, fonts and drawing primitives
 voice:
   provider: openai
   model: gpt-4o-mini-tts
-  voice: nova            # placeholder, pick by ear
+  voice: nova            # approved by Jörn on the finished video
   output_format: wav     # lossless concat, exact durations from the file header
   prompt: >-
     A candid engineer explaining something to a colleague. Warm, relaxed,

@@ -38,7 +38,5 @@ hand-drawn technical zine). Tokens and SVG shapes come from the site's
 
 The engine's `fadeUp` (fade in while rising 14px) is the site's hero reveal.
 
-## Open
-
-- The boil (lines re-jitter 6× per second) could look charming or nervous;
-  the user hasn't judged it yet.
+The boil (lines re-jitter 6× per second, `boil()` in `style.js`) was approved
+by Jörn on the first video; keep it as the default.
