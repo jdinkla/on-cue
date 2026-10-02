@@ -14,7 +14,8 @@ Here: Whisper supplies word-level start times (cached next to the segment as
 .words.json), so the sketch can sync to spoken words.
 
 Writes out/<slug>/narration/<nn>-<id>-<hash>.wav, out/<slug>/narration.wav, and
-videos/<slug>/timeline.json ({total_s, cues: [{id, start_s, duration_s, caption, words}]}).
+out/<slug>/timeline.json ({total_s, cues: [{id, start_s, duration_s, caption, words}]};
+see examples/timeline.json).
 """
 
 import argparse

@@ -57,3 +57,6 @@ means guessing at timing, and that is the rework this studio exists to avoid.
   resolved environment.
 - Narration audio costs money and is cached under `out/<slug>/narration/`;
   don't delete it (`just clean` keeps it).
+- Generated files (audio, `timeline.json`, renders) live in `out/<slug>/` and
+  are never committed. On a fresh clone, `just restore <slug>` before
+  narrating; after a finished video, `just backup <slug>`.

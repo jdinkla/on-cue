@@ -8,7 +8,7 @@ Python drives a headless Chromium via Playwright. The sketch never reads the
 clock: render.py sets the frame number, the sketch draws it, we grab the
 canvas as PNG. So rendering can be as slow as it likes; the video stays smooth.
 
-The movie's length and scene timing come from videos/<slug>/timeline.json,
+The movie's length and scene timing come from out/<slug>/timeline.json,
 and its sound from out/<slug>/narration.wav; both are written by narrate.py.
 engine/index.html loads the engine, the video's style and its scenes.
 """

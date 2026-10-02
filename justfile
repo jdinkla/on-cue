@@ -1,11 +1,12 @@
 # justfile for the video studio (movie2): narrated p5.js videos, timed by their audio
 # Run `just --list` to see all targets
 # Typical loop: just narrate <video> → just stills <video> → just sheet <video> → just render <video> → just verify <video>
+# then just backup <video>; on a fresh clone, just restore <video> first.
 #
-# VIDEO accepts a slug or videos/<slug>; it defaults to the video below.
+# VIDEO accepts a slug or videos/<slug>. Generated files live in out/<slug>/ and are never committed.
 
-video := "how-to-make-videos"
 fps := "30"  # must match FPS in engine/engine.js
+backup_dir := env_var("HOME") / "drive/projects/ai-generated/movie2"
 
 # --- Dev ---
 
@@ -29,43 +30,43 @@ videos:
 
 [group('video')]
 [doc("Synthesize narration + timeline from script.yaml (only changed cues hit the API)")]
-narrate VIDEO=video *ARGS:
+narrate VIDEO *ARGS:
     uv run narrate.py {{VIDEO}} {{ARGS}}
 
 [group('video')]
 [doc("Render the full movie with narration -> out/<video>/movie.mp4")]
-render VIDEO=video *ARGS:
+render VIDEO *ARGS:
     uv run render.py {{VIDEO}} {{ARGS}}
 
 [group('video')]
 [doc("Narrate, then render")]
-build VIDEO=video: (narrate VIDEO) (render VIDEO)
+build VIDEO: (narrate VIDEO) (render VIDEO)
 
 [group('video')]
 [doc("Live preview with scrubber at http://127.0.0.1:8000 (no sound)")]
-preview VIDEO=video:
+preview VIDEO:
     uv run render.py {{VIDEO}} --serve
 
 [group('video')]
 [doc("Open the rendered movie")]
-open VIDEO=video:
+open VIDEO:
     open out/{{file_name(VIDEO)}}/movie.mp4
 
 # --- Review ---
 
 [group('review')]
 [doc("Render every EVERY-th frame (plus the last) as PNG stills")]
-stills VIDEO=video EVERY="30":
+stills VIDEO EVERY="30":
     #!/usr/bin/env bash
     set -euo pipefail
     slug="{{file_name(VIDEO)}}"
-    total=$(python3 -c "import json, math; print(math.ceil(json.load(open('videos/$slug/timeline.json'))['total_s'] * {{fps}}))")
+    total=$(python3 -c "import json, math; print(math.ceil(json.load(open('out/$slug/timeline.json'))['total_s'] * {{fps}}))")
     rm -rf "out/$slug/stills"
     uv run render.py "$slug" --stills $(seq 0 {{EVERY}} $((total - 1))) $((total - 1)) | tail -1
 
 [group('review')]
 [doc("Tile the stills into one review sheet -> out/<video>/sheet.png")]
-sheet VIDEO=video COLS="4":
+sheet VIDEO COLS="4":
     #!/usr/bin/env bash
     set -euo pipefail
     dir="out/{{file_name(VIDEO)}}"
@@ -76,7 +77,7 @@ sheet VIDEO=video COLS="4":
 
 [group('review')]
 [doc("Contact sheet from the encoded MP4, one frame per second -> out/<video>/contact.png")]
-contact VIDEO=video:
+contact VIDEO:
     #!/usr/bin/env bash
     set -euo pipefail
     dir="out/{{file_name(VIDEO)}}"
@@ -88,17 +89,17 @@ contact VIDEO=video:
 
 [group('review')]
 [doc("Show streams, frame count and duration of the rendered movie")]
-probe VIDEO=video:
+probe VIDEO:
     ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,nb_frames,duration:format=duration,size \
         -of compact out/{{file_name(VIDEO)}}/movie.mp4
 
 [group('review')]
 [doc("Check that speech in the MP4 starts where timeline.json says each cue starts")]
-sync VIDEO=video TOLERANCE="0.1":
+sync VIDEO TOLERANCE="0.1":
     #!/usr/bin/env python3
     import json, re, subprocess, sys
     slug = "{{file_name(VIDEO)}}"
-    cues = json.load(open(f"videos/{slug}/timeline.json"))["cues"]
+    cues = json.load(open(f"out/{slug}/timeline.json"))["cues"]
     log = subprocess.run(
         ["ffmpeg", "-hide_banner", "-i", f"out/{slug}/movie.mp4", "-map", "0:a",
          "-af", "silencedetect=noise=-45dB:d=0.45", "-f", "null", "-"],
@@ -117,9 +118,36 @@ sync VIDEO=video TOLERANCE="0.1":
 
 [group('review')]
 [doc("Verify a rendered movie: streams, audio sync, contact sheet")]
-verify VIDEO=video: (probe VIDEO) (sync VIDEO) (contact VIDEO)
+verify VIDEO: (probe VIDEO) (sync VIDEO) (contact VIDEO)
+
+# --- Backup ---
+
+[group('backup')]
+[doc("Copy out/<video>/ (narration cache, narration.wav, timeline.json, movie.mp4) to the drive backup; skips stills")]
+backup VIDEO:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    slug="{{file_name(VIDEO)}}"
+    dest="{{backup_dir}}/$slug"
+    [ -d "out/$slug" ] || { echo "nothing to back up: out/$slug does not exist" >&2; exit 1; }
+    mkdir -p "$dest"
+    rsync -a --exclude stills/ "out/$slug/" "$dest/"
+    echo "backed up out/$slug -> $dest"
+    du -sh "$dest"
+
+[group('backup')]
+[doc("Copy the drive backup back into out/<video>/ (e.g. on a fresh clone); never overwrites newer local files")]
+restore VIDEO:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    slug="{{file_name(VIDEO)}}"
+    src="{{backup_dir}}/$slug"
+    [ -d "$src" ] || { echo "no backup for $slug in {{backup_dir}}" >&2; exit 1; }
+    mkdir -p "out/$slug"
+    rsync -a --update "$src/" "out/$slug/"
+    echo "restored $src -> out/$slug"
 
 [group('review')]
 [doc("Remove stills, sheets and the movie (keeps the paid-for narration cache)")]
-clean VIDEO=video:
+clean VIDEO:
     rm -rf out/{{file_name(VIDEO)}}/stills out/{{file_name(VIDEO)}}/sheet.png out/{{file_name(VIDEO)}}/contact.png out/{{file_name(VIDEO)}}/movie.mp4

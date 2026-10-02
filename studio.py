@@ -2,9 +2,9 @@
 
     videos/<slug>/script.yaml     narration cues + `style:` (input, committed)
     videos/<slug>/scenes.js       what is drawn (committed)
-    videos/<slug>/timeline.json   written by narrate.py (committed, so renders need no API)
     styles/<style>/               style.js, fonts.css, fonts/
-    out/<slug>/                   narration segments, narration.wav, movie.mp4, stills (ignored)
+    out/<slug>/                   narration segments, narration.wav, timeline.json, movie.mp4, stills
+                                  (generated, never committed; `just backup` / `just restore`)
 """
 
 import re
@@ -36,7 +36,7 @@ class Video:
 
     @property
     def timeline(self) -> Path:
-        return self.dir / "timeline.json"
+        return self.out / "timeline.json"
 
     @property
     def out(self) -> Path:

@@ -11,7 +11,7 @@
 // Time comes only from `frame`, which render.py sets via renderFrame(n).
 // Never use millis(): a slow render must not make the video stutter.
 //
-// Audio first: videos/<video>/timeline.json (written by narrate.py) says when
+// Audio first: out/<video>/timeline.json (written by narrate.py) says when
 // each cue starts and when each word is spoken. Scenes start at their cue;
 // animations inside a scene are anchored to spoken words via said().
 
@@ -40,8 +40,8 @@ function setup() {
   randomSeed(8);
   STYLE.setup();
   noLoop();
-  const timeline = fetch(`../videos/${VIDEO}/timeline.json`).then((r) => {
-    if (!r.ok) throw new Error(`videos/${VIDEO}/timeline.json: HTTP ${r.status} (run narrate.py first)`);
+  const timeline = fetch(`../out/${VIDEO}/timeline.json`).then((r) => {
+    if (!r.ok) throw new Error(`out/${VIDEO}/timeline.json: HTTP ${r.status} (run narrate.py or just restore first)`);
     return r.json();
   });
   Promise.all([timeline, ...STYLE.fonts.map((f) => document.fonts.load(`40px "${f}"`))])

@@ -11,15 +11,17 @@ the next agent doesn't have to rediscover it.
 ```
 engine/            engine.js (playback, timeline, said(), reveals, scrubber), index.html, vendor/p5.min.js
 styles/<style>/    style.js (tokens, STYLE hooks, drawing primitives), fonts.css, fonts/, STYLE.md
-videos/<slug>/     script.yaml (style + narration cues), scenes.js, timeline.json, NOTES.md
+videos/<slug>/     script.yaml (style + narration cues), scenes.js, NOTES.md
 narrate.py         script.yaml -> narration audio + timeline.json   (ttspy TTS, Whisper word times)
 render.py          scenes -> frames -> ffmpeg -> MP4 with narration (Playwright, headless Chromium)
 studio.py          where a video's files live (shared by both)
 skills/make-video/ the make-video skill (symlinked into ~/.claude/skills)
-out/<slug>/        narration segments + cache, narration.wav, movie.mp4, stills (git-ignored)
+out/<slug>/        narration segments + cache, narration.wav, timeline.json, movie.mp4, stills
+examples/          timeline.json: the first two cues of a real timeline, to show the format
 ```
 
-Existing: style `kladde` (jdinkla.github.io), video `how-to-make-videos`.
+Existing: style `kladde` (jdinkla.github.io), video `how-to-make-videos` (the
+first example; nothing may depend on it).
 
 The skill `make-video` lives in `skills/make-video/SKILL.md` and is linked
 into user scope (`~/.claude/skills/make-video` → this repo; verified to load
@@ -31,8 +33,17 @@ that it still agrees. On a new machine, recreate the link:
 ## Commands
 
 `just --list` shows the shortcuts: `narrate`, `render`, `build`, `preview`, and
-for review `stills`, `sheet`, `verify` (`probe` + `sync` + `contact`). Each
-takes the video as an optional first argument. Underneath:
+for review `stills`, `sheet`, `verify` (`probe` + `sync` + `contact`), and
+`backup`/`restore`. Each takes the video as its first argument.
+
+**Generated files are never committed.** Everything `narrate.py` and
+`render.py` write, `timeline.json` included, lives in `out/<slug>/`.
+`just backup <slug>` copies it (minus stills) to
+`~/drive/projects/ai-generated/movie2/<slug>/`; `just restore <slug>` copies
+it back, e.g. on a fresh clone. The backup is where the paid-for audio and
+its matching timeline survive: re-narrating makes a new take with new timings.
+
+Underneath:
 
 ```sh
 uv run narrate.py videos/<slug>                   # only changed cues hit the API; fully cached runs need no keys
@@ -123,8 +134,10 @@ Whisper word times and `timeline.json` live here.
   segment). Changing only pauses or captions costs nothing. The naming is a
   compatibility contract with ttspy: changing it there re-synthesizes every
   cue, and new audio shifts every timeline.
-- `timeline.json` is committed, so renders need no API access.
-  `narration.wav` is not; without it, `render.py` renders silently and warns.
+- `timeline.json` and `narration.wav` belong together: the timings were
+  measured from that audio. Both live in `out/<slug>/` and travel together
+  through `just backup`/`just restore`. Without `narration.wav`, `render.py`
+  renders silently and warns.
 - The output format must be WAV: `format:` in the `voice:` block, default
   `wav` (OpenAI). For ElevenLabs set `format: wav_24000`; `wav_44100` is
   refused below its Pro tier (checked 2026-10-02).

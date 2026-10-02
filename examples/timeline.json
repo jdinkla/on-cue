@@ -1,0 +1,101 @@
+{
+  "total_s": 35.011,
+  "cues": [
+    {
+      "id": "title",
+      "start_s": 0.0,
+      "duration_s": 4.523,
+      "caption": "Making videos with Opus 5.5, Python, and p5.js.",
+      "words": [
+        {
+          "word": "making",
+          "start_s": 0.0
+        },
+        {
+          "word": "videos",
+          "start_s": 0.42
+        },
+        {
+          "word": "with",
+          "start_s": 0.88
+        },
+        {
+          "word": "Opus",
+          "start_s": 1.28
+        },
+        {
+          "word": "5",
+          "start_s": 1.52
+        },
+        {
+          "word": "5",
+          "start_s": 1.94
+        },
+        {
+          "word": "Python",
+          "start_s": 2.66
+        },
+        {
+          "word": "and",
+          "start_s": 3.24
+        },
+        {
+          "word": "p5",
+          "start_s": 3.56
+        },
+        {
+          "word": "js",
+          "start_s": 3.96
+        }
+      ]
+    },
+    {
+      "id": "frames",
+      "start_s": 5.123,
+      "duration_s": 3.849,
+      "caption": "A video is just frames. Thirty of them every second.",
+      "words": [
+        {
+          "word": "a",
+          "start_s": 5.123
+        },
+        {
+          "word": "video",
+          "start_s": 5.323
+        },
+        {
+          "word": "is",
+          "start_s": 5.623
+        },
+        {
+          "word": "just",
+          "start_s": 5.983
+        },
+        {
+          "word": "frames",
+          "start_s": 6.303
+        },
+        {
+          "word": "30",
+          "start_s": 7.543
+        },
+        {
+          "word": "of",
+          "start_s": 7.663
+        },
+        {
+          "word": "them",
+          "start_s": 7.823
+        },
+        {
+          "word": "every",
+          "start_s": 8.063
+        },
+        {
+          "word": "second",
+          "start_s": 8.523
+        }
+      ]
+    }
+  ]
+}
