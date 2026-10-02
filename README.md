@@ -74,12 +74,14 @@ docs/         the example still above (the one rendered image kept in git)
 Generated files live in `out/` and are never committed. `just backup` keeps
 them; re-narrating instead makes a new take with new timings.
 
-Existing: style `kladde` (the hand-drawn look of
-[jdinkla.github.io](https://jdinkla.github.io/)) and two videos:
+Existing: styles `kladde` (the hand-drawn look of
+[jdinkla.github.io](https://jdinkla.github.io/)) and `gemba` (the look of
+[Go and See](https://jdinkla.github.io/go-and-see/)), and three videos:
 `how-to-make-videos` (~35 s, about this studio itself; the first example, not
 a dependency) and `ai-took-a-different-path` (~83 s, explains
 [an article](https://jdinkla.github.io/science/2025/12/30/ai-took-a-different-path.html)
-about six AI predictions from 2016).
+about six AI predictions from 2016), and `go-and-see` (~68 s, gemba, a
+trailer for the walk).
 
 ## Made with AI
 

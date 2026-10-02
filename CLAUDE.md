@@ -20,8 +20,10 @@ out/<slug>/        narration segments + cache, narration.wav, timeline.json, mov
 examples/          timeline.json: the first two cues of a real timeline, to show the format
 ```
 
-Existing: style `kladde` (jdinkla.github.io), video `how-to-make-videos` (the
-first example; nothing may depend on it).
+Existing: styles `kladde` (jdinkla.github.io) and `gemba`
+(jdinkla.github.io/go-and-see); videos `how-to-make-videos` (the first
+example; nothing may depend on it), `ai-took-a-different-path` (kladde) and
+`go-and-see` (gemba).
 
 The skill `make-video` lives in `skills/make-video/SKILL.md` and is linked
 into user scope (`~/.claude/skills/make-video` → this repo; verified to load
@@ -70,7 +72,12 @@ environment. For a one-off command without the direnv hook, use
 2. `videos/<slug>/script.yaml`: `style:`, a `voice:` block, and one cue per
    scene: `id`, `text` (spelled for speech: "p five J S", "F F mpeg"),
    optional `caption` (written form), `prompt` (delivery hint) and
-   `pause_after_s`. Budget about 2.6 spoken words per second.
+   `pause_after_s`. Budget about 2.6 spoken words per second for nova,
+   2.1 for sage (measured); a new voice's rate is unknown until narrated.
+   To choose a voice, synthesize one cue in a few voices with ttspy's
+   `TTSClient(provider).generate_audio(text, voice_id=…, model_id=…,
+   output_format="wav", prompt=…)` (`.audio_data` is the WAV), save to the
+   scratchpad, and let the user play them (`afplay`).
 3. `uv run narrate.py videos/<slug>` gives the real durations and word times.
    Check the cue lengths against how much each scene has to show *before*
    drawing anything. A crowded scene gets a longer pause, not faster animation.
@@ -82,11 +89,19 @@ environment. For a one-off command without the direnv hook, use
 
 ## Making a new style
 
-What worked for `kladde`: fetch the reference's CSS and take a screenshot
-(Playwright MCP), then write down tokens (colours, fonts and their weights),
-motifs (borders, highlights, rules, decorations) and motion (reveal easing),
-and reuse exact assets where possible (SVG paths copied from the CSS). Vendor
-the fonts (check their licences) and record the result in `STYLE.md`.
+What worked for `kladde` and `gemba`: fetch the reference's CSS and take
+screenshots (the repo's own Playwright: `uv run python` with
+`sync_playwright`, saved to the scratchpad), then write down tokens
+(colours, fonts and their weights; CSS custom properties like `--color-*`
+are the best source), motifs (borders, highlights, rules, decorations,
+inline SVGs) and motion (reveal easing), and reuse exact assets where
+possible (SVG paths, dash arrays). Vendor the fonts with their licences
+(Google Fonts: request the css2 URL with a browser User-Agent to get woff2,
+keep the `latin` subset, licence from `github.com/google/fonts/ofl/<name>/`)
+and record the result in `STYLE.md`.
+
+A style may also define `SCENES[].<field>` it reads itself (`gemba` reads
+`era`): the engine passes scenes through untouched.
 
 A style is `styles/<name>/style.js` + `fonts.css` + `fonts/`. Its contract
 with the engine is only `STYLE = { fonts, setup(), paper(), under(t), over(t) }`;
@@ -188,6 +203,14 @@ Timing feel, voice quality and smoothness need a human. Say so plainly.
 - **Mono-font ligatures.** Canvas 2D can't turn ligatures off: Fragment Mono
   draws `=>` as `⇒`. A zero-width non-joiner does **not** help; draw the
   characters as separate tokens (separate `text()` calls).
+- **Font weights in p5 1.x**: `textStyle` only gives normal/bold/italic, and
+  the engine preloads `STYLE.fonts` by family name. Give every weight or
+  style its own family name in `fonts.css` ("Spectral Italic", "Barlow
+  Condensed 700"), as `gemba` does.
+- **Letter spacing** works: set `drawingContext.letterSpacing = '4px'`
+  inside push/pop (Chromium canvas); `textWidth` includes it.
+- **Latin font subsets** lack arrows and shapes (`→`, `▲`, `✓`): the
+  fallback font renders them in a different face. Write words or draw shapes.
 - **Big display text** is wider than you'd guess. Measure with `textWidth`
   and check stills before placing anything next to it.
 - **On-screen facts must match the render**: "30 seconds" or "900 frames"
