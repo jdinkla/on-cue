@@ -15,10 +15,18 @@ videos/<slug>/     script.yaml (style + narration cues), scenes.js, timeline.jso
 narrate.py         script.yaml -> narration audio + timeline.json   (ttspy TTS, Whisper word times)
 render.py          scenes -> frames -> ffmpeg -> MP4 with narration (Playwright, headless Chromium)
 studio.py          where a video's files live (shared by both)
+skills/make-video/ the make-video skill (symlinked into ~/.claude/skills)
 out/<slug>/        narration segments + cache, narration.wav, movie.mp4, stills (git-ignored)
 ```
 
 Existing: style `kladde` (jdinkla.github.io), video `how-to-make-videos`.
+
+The skill `make-video` lives in `skills/make-video/SKILL.md` and is linked
+into user scope (`~/.claude/skills/make-video` → this repo; verified to load
+from other folders). It sends sessions started anywhere to this repo and this
+file. It holds only the workflow steps; if you change the workflow here, check
+that it still agrees. On a new machine, recreate the link:
+`ln -s "$PWD/skills/make-video" ~/.claude/skills/make-video`.
 
 ## Commands
 
