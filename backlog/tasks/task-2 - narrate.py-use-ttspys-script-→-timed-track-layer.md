@@ -1,9 +1,11 @@
 ---
 id: TASK-2
 title: 'narrate.py: use ttspy''s script → timed-track layer'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-02 13:21'
+updated_date: '2026-10-02 14:11'
 labels: []
 dependencies: []
 references:
