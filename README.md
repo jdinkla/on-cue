@@ -1,0 +1,89 @@
+# movie2: a video studio
+
+Narrated 1080p30 explainer videos, drawn with [p5.js](https://p5js.org/) and
+rendered by Python (Playwright + ffmpeg).
+
+**Audio first:** each video's narration is synthesized before anything is
+drawn. The measured length of each spoken line sets when its scene starts and
+ends, and word times from Whisper trigger the animations within a scene. One
+repo holds many videos, and each video picks a visual style.
+
+## How it works
+
+1. `script.yaml` holds the narration, one cue per scene.
+2. `narrate.py` synthesizes each cue (via [ttspy](https://github.com/jdinkla/ttspy)),
+   transcribes it back with Whisper for word times, and writes `timeline.json`
+   (format: [`examples/timeline.json`](examples/timeline.json)).
+3. `scenes.js` draws each scene with p5.js. Reveals are anchored to spoken
+   words (`said(scene, 'word')`), never to hard-coded seconds.
+4. `render.py` steps a headless Chromium frame by frame, grabs the canvas, and
+   pipes the PNGs into ffmpeg together with the narration. The result is an MP4.
+
+Time comes only from the frame number, so a render is deterministic: the same
+inputs give the same frames.
+
+## Requirements
+
+- [uv](https://docs.astral.sh/uv/) (Python ≥ 3.12), [just](https://just.systems/), ffmpeg
+- SSH access to GitHub: `ttspy` is a git dependency (tag `v0.2.0`)
+- For narration only: `OPENAI_API_KEY` (TTS and Whisper). `.envrc` loads it
+  from gopass via [direnv](https://direnv.net/). Rendering needs no keys.
+
+## Quick start
+
+```sh
+just install                      # uv sync + headless Chromium for Playwright
+just restore how-to-make-videos   # get audio + timeline from the backup, if there is one
+just narrate how-to-make-videos   # only changed cues hit the API
+just render  how-to-make-videos   # -> out/how-to-make-videos/movie.mp4
+just preview how-to-make-videos   # http://127.0.0.1:8000, scrubber, no sound
+```
+
+`just --list` shows all commands. Each takes the video slug as its first
+argument.
+
+| Command | What it does |
+|---|---|
+| `videos` | List videos and their styles |
+| `narrate`, `render`, `build` | Narration, movie, or both |
+| `preview`, `open` | Live preview in the browser; open the rendered MP4 |
+| `stills`, `sheet` | Render every 30th frame as PNG; tile them into one sheet |
+| `verify` | `probe` (streams, duration) + `sync` (speech vs. cue starts) + `contact` (1 fps sheet) |
+| `clean` | Remove renders, keep the paid-for narration cache |
+| `backup`, `restore` | Copy `out/<video>/` to `~/drive/projects/ai-generated/movie2/<video>/` and back |
+
+## Layout
+
+```
+engine/       playback, timeline, said(), reveals, scrubber; vendored p5 1.11.13
+styles/<s>/   style.js (tokens, drawing primitives), fonts, STYLE.md
+videos/<v>/   script.yaml, scenes.js, NOTES.md
+narrate.py    script.yaml -> narration audio + timeline.json
+render.py     scenes -> frames -> ffmpeg -> MP4
+studio.py     where a video's files live
+skills/       the make-video skill for Claude Code
+out/<v>/      narration cache, narration.wav, timeline.json, movie.mp4, stills
+examples/     a trimmed timeline.json, to show the format
+```
+
+Generated files live in `out/` and are never committed. `just backup` keeps
+them; re-narrating instead makes a new take with new timings.
+
+Existing: style `kladde` (the hand-drawn look of
+[jdinkla.github.io](https://jdinkla.github.io/)) and video
+`how-to-make-videos` (~35 s, about this studio itself). It is the first
+example, not a dependency.
+
+## Made with AI
+
+This studio is built and operated with Claude Code (Opus 5.5). Claude wrote
+the engine, the style, the scripts and the scenes; Jörn Dinkla set the briefs
+and reviewed the results. The `make-video` skill in `skills/` drives the
+workflow. Claude can't watch or hear a video, so it checks its work with
+stills, contact sheets, ffprobe, audio-sync measurement and Whisper
+transcripts. Timing feel and voice quality are judged by a human.
+
+[`CLAUDE.md`](CLAUDE.md) is the detailed guide: the engine contract, how to
+make a new video or style, and the gotchas found so far. Open work is tracked
+on a [Backlog.md](https://github.com/MrLesk/Backlog.md) board
+(`backlog task list --plain`).
