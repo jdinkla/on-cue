@@ -1,11 +1,11 @@
 ---
 id: TASK-2
 title: 'narrate.py: use ttspy''s script → timed-track layer'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-02 13:21'
-updated_date: '2026-10-02 14:11'
+updated_date: '2026-10-02 14:12'
 labels: []
 dependencies: []
 references:
@@ -26,11 +26,11 @@ ttspy TASK-1 is released as v0.2.0.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ttspy pin bumped in pyproject.toml to the release with the script layer
-- [ ] #2 `narrate.py` delegates synthesis, caching, trimming and concat to ttspy; Whisper words and timeline.json stay here
-- [ ] #3 Fully cached run of `how-to-make-videos` needs no API keys and makes no API calls
-- [ ] #4 Re-narrating `how-to-make-videos` reproduces timeline.json (start/duration within 0.01 s) and narration.wav
-- [ ] #5 CLAUDE.md "Audio first" section updated to say where each step now lives
+- [x] #1 ttspy pin bumped in pyproject.toml to the release with the script layer
+- [x] #2 `narrate.py` delegates synthesis, caching, trimming and concat to ttspy; Whisper words and timeline.json stay here
+- [x] #3 Fully cached run of `how-to-make-videos` needs no API keys and makes no API calls
+- [x] #4 Re-narrating `how-to-make-videos` reproduces timeline.json (start/duration within 0.01 s) and narration.wav
+- [x] #5 CLAUDE.md "Audio first" section updated to say where each step now lives
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -41,3 +41,19 @@ ttspy TASK-1 is released as v0.2.0.
 3. Verify: hash narration.wav and timeline.json before; run narrate with API keys removed from the environment; compare (expect identical, no API calls).
 4. CLAUDE.md "Audio first": say which step lives in ttspy and which here.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Verification: hashed out/how-to-make-videos/narration.wav and videos/how-to-make-videos/timeline.json before the change; after, ran `env -i HOME PATH uv run narrate.py how-to-make-videos` (no API keys in the environment) and `just narrate how-to-make-videos`: all 6 cues cached, both files byte-identical (shasum -c OK), segment directory unchanged.
+
+Scope addition (reported to Jörn): optional `format:` in script.yaml `voice:` (default `wav`, so cache keys are unchanged); previously narrate.py hard-coded wav, which ElevenLabs cannot produce at that name.
+
+Not exercised: --force / a real re-synthesis (would spend API calls and change the audio).
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+narrate.py is now a thin adapter over ttspy v0.2.0 `synthesize_script` (99 lines, was 152): synthesis, cache, trim and concat in ttspy; Whisper words and timeline.json here. pyproject pins ttspy tag v0.2.0. CLAUDE.md "Audio first" says what lives where. Verified: a keyless run reproduces narration.wav and timeline.json byte for byte from the existing cache.
+<!-- SECTION:FINAL_SUMMARY:END -->
