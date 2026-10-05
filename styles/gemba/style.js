@@ -19,9 +19,11 @@ const C = {
 const DISPLAY = 'Barlow Condensed 700', UI = 'Barlow Condensed 600';
 const BODY = 'Spectral', ITALIC = 'Spectral Italic', BODY_SEMI = 'Spectral 600';
 const MONO = 'IBM Plex Mono', MONO_MED = 'IBM Plex Mono 500';
-const LEFT_X = 240, RIGHT_X = W - 240, CX = W / 2;
+// Margins: 240 in landscape; in portrait just inside the format's SAFE margins.
+const LEFT_X = W > H ? 240 : SAFE.left + 30, RIGHT_X = W - (W > H ? 240 : SAFE.right + 30), CX = W / 2;
 const BRAND = 'GO AND SEE';
-const HEADER_H = 84, STRIP_H = 40, TOP = HEADER_H + STRIP_H;  // content starts below TOP
+// The header starts at SAFE.top (0 in landscape); content starts below TOP.
+const HEADER_Y = SAFE.top, HEADER_H = 84, STRIP_H = 40, TOP = HEADER_Y + HEADER_H + STRIP_H;
 
 const ERAS = {
   warm: { paper: C.paperWarm, surface: C.surfaceWarm, ink: C.inkWarm, muted: C.mutedWarm, rule: C.ruleWarm },
@@ -65,17 +67,19 @@ function drawHeader(t) {
   // the header stays on paper when the floor below it is concrete
   const cur = activeScene(t);
   const hp = cur && cur.era === 'concrete' ? ERAS.warm : P;
+  const y0 = HEADER_Y;
   push();
-  noStroke(); fill(hp.paper); rect(0, 0, W, HEADER_H);
-  stroke(hp.rule); strokeWeight(1.5); line(0, HEADER_H, W, HEADER_H);
+  noStroke(); fill(hp.paper); rect(0, 0, W, y0 + HEADER_H);
+  stroke(hp.rule); strokeWeight(1.5); line(0, y0 + HEADER_H, W, y0 + HEADER_H);
   pop();
-  uiText(BRAND, LEFT_X, 56, 34, hp.ink, { font: DISPLAY, spacing: 0.08 });
+  uiText(BRAND, LEFT_X, y0 + 56, 34, hp.ink, { font: DISPLAY, spacing: 0.08 });
 
-  push(); noStroke(); fill(C.concrete); rect(0, HEADER_H, W, STRIP_H); pop();
-  const y = HEADER_H + STRIP_H / 2;
-  monoText('YOU ARE HERE', 24, y + 6, 15, C.terminalDim, { spacing: 0.16 });
+  push(); noStroke(); fill(C.concrete); rect(0, y0 + HEADER_H, W, STRIP_H); pop();
+  const y = y0 + HEADER_H + STRIP_H / 2;
+  const xl = Math.max(24, SAFE.left);
+  monoText('YOU ARE HERE', xl, y + 6, 15, C.terminalDim, { spacing: 0.16 });
   const stops = SCENES.filter((s) => s.nav);
-  const x0 = 190, x1 = 190 + Math.max(1, stops.length - 1) * 30;
+  const x0 = xl + 166, x1 = x0 + Math.max(1, stops.length - 1) * 30;
   push(); stroke(C.tape); strokeWeight(3); line(x0 - 8, y, x1 + 8, y); pop();
   stops.forEach((s, i) => {
     const x = x0 + i * 30;

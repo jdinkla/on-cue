@@ -14,12 +14,26 @@
 // Audio first: out/<video>/timeline.json (written by narrate.py) says when
 // each cue starts and when each word is spoken. Scenes start at their cue;
 // animations inside a scene are anchored to spoken words via said().
+//
+// Format: ?format= (from script.yaml's `format:`, passed by render.py) sets
+// W x H before style.js and scenes.js load, so both can lay out from W, H
+// and SAFE. Keep studio.py's FORMATS in step.
 
-const W = 1920, H = 1080, FPS = 30;
+const PARAMS = new URLSearchParams(location.search);
+const FORMATS = {
+  landscape: { W: 1920, H: 1080, SAFE: { top: 0, right: 0, bottom: 0, left: 0 } },
+  // YouTube Shorts. SAFE: margins its overlays cover (search bar on top, the
+  // button column on the right, channel and title at the bottom); rough
+  // values from common guidance, not measured.
+  short: { W: 1080, H: 1920, SAFE: { top: 160, right: 140, bottom: 420, left: 60 } },
+};
+const FORMAT = PARAMS.get('format') || 'landscape';
+if (!FORMATS[FORMAT]) throw new Error(`unknown ?format=${FORMAT}`);
+const { W, H, SAFE } = FORMATS[FORMAT];
+const FPS = 30;
 let SECONDS = 0, TOTAL = 0;  // set from timeline.json
 let TIMELINE = null;
 
-const PARAMS = new URLSearchParams(location.search);
 const VIDEO = PARAMS.get('video');
 const RENDER = PARAMS.has('render');
 let frame = 0;
@@ -91,7 +105,7 @@ function applyTimeline(tl) {
     s.start = i === 0 ? 0 : s.cue.start_s;
     s.end = i + 1 < SCENES.length ? cueOf(SCENES[i + 1].id).start_s : SECONDS;
   });
-  window.MOVIE = { W, H, FPS, TOTAL };
+  window.MOVIE = { W, H, FPS, TOTAL, FORMAT };
 }
 
 const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, '');

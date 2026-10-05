@@ -47,7 +47,7 @@ def grab(page) -> bytes:
 
 
 def page_path(video: Video) -> str:
-    return f"engine/index.html?video={video.slug}&style={video.style}"
+    return f"engine/index.html?video={video.slug}&style={video.style}&format={video.format}"
 
 
 def render_movie(page, movie: dict, video: Video, out: Path) -> None:
@@ -119,7 +119,8 @@ def main() -> None:
     url = f"http://127.0.0.1:{httpd.server_address[1]}/{page_path(video)}&render"
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+        width, height = video.size
+        page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
         page.on("pageerror", lambda e: print(f"sketch error: {e}", file=sys.stderr))
         page.on("console", lambda m: m.type in ("warning", "error") and print(f"sketch {m.type}: {m.text}", file=sys.stderr))
         page.goto(url)
@@ -127,6 +128,8 @@ def main() -> None:
         if error := page.evaluate("window.loadError"):
             sys.exit(f"sketch failed to load: {error}")
         movie = page.evaluate("window.MOVIE")
+        if (movie["W"], movie["H"]) != video.size:
+            sys.exit(f"engine renders {movie['W']}x{movie['H']}, studio.py expects {video.size}: FORMATS out of step")
         if args.stills:
             render_stills(page, video, args.stills)
         else:

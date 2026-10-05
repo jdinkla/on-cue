@@ -24,9 +24,9 @@ install:
 # --- Video ---
 
 [group('video')]
-[doc("List videos and the style each one uses")]
+[doc("List videos with their style and format")]
 videos:
-    @for d in videos/*/; do printf '%-28s %s\n' "$(basename "$d")" "$(grep -m1 '^style:' "$d/script.yaml" | awk '{print $2}')"; done
+    @for d in videos/*/; do printf '%-28s %-8s %s\n' "$(basename "$d")" "$(grep -m1 '^style:' "$d/script.yaml" | awk '{print $2}')" "$(grep -m1 '^format:' "$d/script.yaml" | awk '{print $2}' | grep . || echo landscape)"; done
 
 [group('video')]
 [doc("Synthesize narration + timeline from script.yaml (only changed cues hit the API)")]

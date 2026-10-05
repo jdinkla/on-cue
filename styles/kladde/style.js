@@ -23,33 +23,35 @@ const STYLE = {
 
 // ---------------------------------------------------------------- chrome
 
+// Chrome sits inside the format's SAFE margins (all 0 in landscape).
 function drawHeader(t) {
+  const y0 = SAFE.top;
   push();
   noStroke(); fill(C.ink); textFont(HAND); textSize(40); textAlign(LEFT, BASELINE);
-  text(BRAND, LEFT_X, 70);
-  fill(C.pink); text('.', LEFT_X + textWidth(BRAND), 70);
+  text(BRAND, LEFT_X, y0 + 70);
+  fill(C.pink); text('.', LEFT_X + textWidth(BRAND), y0 + 70);
   const active = (activeScene(t) || {}).nav;
   textFont(SANS); textSize(24);
-  let x = 1720;
-  // nav items come from the scenes, laid out right to left
-  for (const item of SCENES.map((s) => s.nav).filter(Boolean).reverse()) {
+  let x = W - 200 - SAFE.right;
+  // nav items come from the scenes, laid out right to left; no room in portrait
+  for (const item of W > H ? SCENES.map((s) => s.nav).filter(Boolean).reverse() : []) {
     const w = textWidth(item);
     x -= w;
     fill(item === active ? C.ink : C.muted);
-    text(item, x, 68);
-    if (item === active) markerUnderline(x - 2, 82, w + 4, 1, C.hlTeal, 4);
+    text(item, x, y0 + 68);
+    if (item === active) markerUnderline(x - 2, y0 + 82, w + 4, 1, C.hlTeal, 4);
     x -= 56;
   }
   pop();
   // the homepage's wavy rule under the header, drawn on at the start
   const pts = [];
-  for (let px = 0; px <= W; px += 8) pts.push([px, 108 + 1.4 * Math.sin((px / 120) * TWO_PI)]);
+  for (let px = 0; px <= W; px += 8) pts.push([px, y0 + 108 + 1.4 * Math.sin((px / 120) * TWO_PI)]);
   roughPath(pts, { p: easeInOut(t / 0.9), amp: 0.3, weight: 2.4, step: 8 });
 }
 
 function drawCounter() {
   push(); noStroke(); fill(C.faint); textFont(MONO); textSize(20); textAlign(RIGHT, BASELINE);
-  text(`frame ${pad(frame)} / ${TOTAL}`, 1720, 1045);
+  text(`frame ${pad(frame)} / ${TOTAL}`, W - 200 - SAFE.right, H - 35 - SAFE.bottom);
   pop();
 }
 

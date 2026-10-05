@@ -23,7 +23,7 @@ examples/          timeline.json: the first two cues of a real timeline, to show
 Existing: styles `kladde` (jdinkla.github.io) and `gemba`
 (jdinkla.github.io/go-and-see); videos `how-to-make-videos` (the first
 example; nothing may depend on it), `ai-took-a-different-path` (kladde) and
-`go-and-see` (gemba).
+`go-and-see` (gemba) and its 9:16 cut `go-and-see-short`.
 
 The skill `make-video` lives in `skills/make-video/SKILL.md` and is linked
 into user scope (`~/.claude/skills/make-video` → this repo; verified to load
@@ -69,7 +69,7 @@ environment. For a one-off command without the direnv hook, use
    unless the user decides otherwise. Ask; don't guess. For a video about an
    existing text, read the full source (e.g. `curl` and extract the article
    body), not a summary; examples you invent to illustrate it go in `NOTES.md`.
-2. `videos/<slug>/script.yaml`: `style:`, a `voice:` block, and one cue per
+2. `videos/<slug>/script.yaml`: `style:`, optional `format: short`, a `voice:` block, and one cue per
    scene: `id`, `text` (spelled for speech: "p five J S", "F F mpeg"),
    optional `caption` (written form), `prompt` (delivery hint) and
    `pause_after_s`. Budget about 2.6 spoken words per second for nova,
@@ -112,14 +112,26 @@ its scenes, unless the new style provides functions with the same names.
 
 ## The engine contract
 
-- `engine/index.html?video=<slug>&style=<name>[&render]` loads, in order:
+- `engine/index.html?video=<slug>&style=<name>&format=<format>[&render]` loads, in order:
   p5, `engine.js`, `styles/<name>/style.js` and `fonts.css`, then
   `videos/<slug>/scenes.js` (via `document.write`, so it all runs before p5
   starts on window load). All classic scripts share global scope, as p5
   global mode requires.
-- The engine provides `W`, `H`, `FPS`, `SECONDS`, `TOTAL`, `frame`,
-  `TIMELINE`, `said()`, `activeScene(t)`, `at()`, `easeOut`, `easeInOut`,
-  `clamp01`, `fadeUp()` and `pad()`.
+- The engine provides `W`, `H`, `SAFE`, `FORMAT`, `FPS`, `SECONDS`, `TOTAL`,
+  `frame`, `TIMELINE`, `said()`, `activeScene(t)`, `at()`, `easeOut`,
+  `easeInOut`, `clamp01`, `fadeUp()` and `pad()`.
+- **Format** is a property of the video: `format:` in `script.yaml`,
+  `landscape` (default, 1920×1080) or `short` (1080×1920, YouTube Shorts).
+  `render.py` passes it in the URL and sizes the viewport from it; the
+  engine sets `W`, `H` and `SAFE` (the margins a platform's overlays cover:
+  all 0 in landscape; for shorts top 160, right 140, bottom 420, left 60,
+  rough values from common guidance, not measured) before style and scenes
+  load. Sizes live in `FORMATS` in both `engine.js` and `studio.py`;
+  `render.py` stops if they disagree. There is no command-line override on
+  purpose: scenes are laid out for one format, so a short is its own video
+  (e.g. `go-and-see-short`), not a re-render. Styles lay out their chrome
+  from `W`, `H` and `SAFE`; landscape output stayed byte-identical when
+  this was introduced (33 sampled stills, 11 per video).
 - **Time comes only from `frame`.** Never use `millis()` or `frameCount`; use
   `t = frame / FPS`. This is what makes rendering deterministic: a slow frame
   grab can't cause stutter. Hand-drawn wobble ("boil") also reads `frame`.
@@ -164,7 +176,8 @@ Whisper word times and `timeline.json` live here.
 ## How rendering works (render.py)
 
 - `render.py` serves the repo root over HTTP (`file://` breaks font and
-  script loading) and drives headless Chromium with a 1920×1080 viewport at
+  script loading) and drives headless Chromium with a viewport of the
+  video's format (1920×1080 or 1080×1920) at
   `device_scale_factor=1` (`pixelDensity(1)` in the engine). It waits for
   `window.ready`, which is set after the timeline and every font in
   `STYLE.fonts` have loaded; otherwise the first frames use fallback fonts.
@@ -180,9 +193,17 @@ Whisper word times and `timeline.json` live here.
 
 I can't watch or hear a video. What I can check:
 
+0. **The transcript of every cue** right after narrating: TTS sometimes
+   drops a word ("Watch." went missing once) or slurs one (Whisper heard
+   "Wequen" for "work went"). Compare Whisper's words with the cue text.
+   To re-roll one cue, delete its cached `out/<slug>/narration/<nn>-<id>-*`
+   files and narrate again: only that cue is synthesized, as a new take.
+
 1. **Stills** at chosen frames: when elements enter, mid-scene, the last
    frame. Read the PNGs. A tiled sheet of many stills is a quick first pass:
    `ffmpeg -pattern_type glob -i 'out/<slug>/stills/*.png' -vf "scale=480:-1,tile=4x5" -frames:v 1 sheet.png`.
+   For a short, tint the unsafe margins to see what YouTube will cover:
+   prefix the filter with `drawbox=x=0:y=0:w=1080:h=160:color=red@0.25:t=fill,drawbox=x=940:y=0:w=140:h=1920:color=red@0.25:t=fill,drawbox=x=0:y=1500:w=1080:h=420:color=red@0.25:t=fill,drawbox=x=0:y=0:w=60:h=1920:color=red@0.25:t=fill,`.
 2. **The encoded MP4**: a contact sheet at 1 fps (`fps=1,scale=384:-1,tile=6x5`)
    and `ffprobe` for streams, frame count and duration.
 3. **Sync**: speech onsets in the MP4 (`silencedetect=noise=-45dB:d=0.45` on
@@ -211,6 +232,10 @@ Timing feel, voice quality and smoothness need a human. Say so plainly.
   inside push/pop (Chromium canvas); `textWidth` includes it.
 - **Latin font subsets** lack arrows and shapes (`→`, `▲`, `✓`): the
   fallback font renders them in a different face. Write words or draw shapes.
+- **A layout change that is identical in landscape** can still be wrong in
+  portrait: the hash check proves landscape didn't move, not that the new
+  path works. `gemba`'s strip label sat on its last stop in portrait
+  because one coordinate kept a landscape constant. Look at portrait stills.
 - **Big display text** is wider than you'd guess. Measure with `textWidth`
   and check stills before placing anything next to it.
 - **On-screen facts must match the render**: "30 seconds" or "900 frames"

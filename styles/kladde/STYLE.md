@@ -11,7 +11,9 @@ hand-drawn technical zine). Tokens and SVG shapes come from the site's
 - Accents: teal `#0F766E`, pink `#BE185D`.
 - Highlighters: yellow `#FFE34D`, pink `#FF6BAE`, teal `#00C7B7`.
 - Layout: content starts at `LEFT_X = 200`; the header has the brand at the
-  top left and the nav on the right, above a wavy rule at y = 108.
+  top left and the nav on the right, above a wavy rule at y = 108. In
+  portrait the header moves down by `SAFE.top` and drops the nav (no room);
+  no kladde short exists yet, so its portrait look is untested.
 
 ## Fonts (vendored in `fonts/`)
 

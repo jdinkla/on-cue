@@ -1,7 +1,8 @@
 # movie2: a video studio
 
-Narrated 1080p30 explainer videos, drawn with [p5.js](https://p5js.org/) and
-rendered by Python (Playwright + ffmpeg).
+Narrated explainer videos at 30 fps, drawn with [p5.js](https://p5js.org/)
+and rendered by Python (Playwright + ffmpeg): landscape 1920×1080, or 9:16
+1080×1920 for YouTube Shorts (`format: short` in a video's `script.yaml`).
 
 **Audio first:** each video's narration is synthesized before anything is
 drawn. The measured length of each spoken line sets when its scene starts and
@@ -81,7 +82,7 @@ Existing: styles `kladde` (the hand-drawn look of
 a dependency) and `ai-took-a-different-path` (~83 s, explains
 [an article](https://jdinkla.github.io/science/2025/12/30/ai-took-a-different-path.html)
 about six AI predictions from 2016), and `go-and-see` (~68 s, gemba, a
-trailer for the walk).
+trailer for the walk) with its ~41 s YouTube Short `go-and-see-short`.
 
 ## Made with AI
 

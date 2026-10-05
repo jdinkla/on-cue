@@ -26,6 +26,10 @@ walk-vs-dashboard toy; all checked against screenshots (2026-10-02).
 - Dashboard toy: tile `#FDFDFB`, green deltas `#2E7D4F`, labels `#8F8B7E`.
 - Layout: content between `LEFT_X = 240` and `RIGHT_X = 1680`, centre `CX`;
   header 84 px, then the 40 px "YOU ARE HERE" strip (`TOP = 124`).
+  In portrait (`format: short`) the margins sit just inside the engine's
+  `SAFE` (`LEFT_X = 90`, `RIGHT_X = 910`) and the header starts at
+  `SAFE.top` (`TOP = 284`); the centre of the safe column is
+  `(LEFT_X + RIGHT_X) / 2`, not `CX`.
 
 ## Fonts (vendored in `fonts/`, latin subsets, all SIL OFL 1.1)
 
