@@ -1,0 +1,56 @@
+# go-and-see-short: a 9:16 YouTube Short cut of go-and-see (~40 s).
+#
+# Same walk, same style and voice as videos/go-and-see, fewer stops: the
+# chalk circle, the gemba, dashboards, the three layers, the invitation.
+# Portrait: big type, one idea per screen, everything inside SAFE.
+#
+#   text     what the TTS model says; spelled for speech ("nineteen fifty")
+#   caption  what subtitles show (defaults to text)
+#   prompt   delivery hint, sent to models that take one (OpenAI instructions, Gemini)
+
+style: gemba
+format: short
+
+voice:
+  provider: openai
+  model: gpt-4o-mini-tts
+  voice: sage            # as in go-and-see, picked by Jörn
+  output_format: wav
+  prompt: >-
+    A calm guide on a slow walk through a factory, speaking to one listener.
+    Unhurried, warm, quietly serious; short pauses between thoughts. Not a
+    documentary voice, not salesy. "Gemba" is said GHEM-bah, with a hard G.
+
+cues:
+  - id: circle
+    text: >-
+      Around nineteen fifty, Taiichi Ohno draws a chalk circle on a factory
+      floor. Stand there, he tells a manager. Watch.
+    caption: >-
+      Around 1950, Taiichi Ohno draws a chalk circle on a factory floor.
+      Stand there, he tells a manager. Watch.
+    pause_after_s: 0.8
+
+  - id: gemba
+    text: >-
+      What is really happening lives in one place. The Japanese word is
+      gemba: the actual place.
+    pause_after_s: 0.7
+
+  - id: dashboard
+    text: >-
+      Then the work went digital, and we built dashboards. Every number
+      true. None of them the work.
+    prompt: The last sentence slower, a little dry.
+    pause_after_s: 0.7
+
+  - id: layers
+    text: >-
+      The gemba split into three layers: the transcript, the harness, the
+      flow.
+    pause_after_s: 0.7
+
+  - id: invite
+    text: Go and see. A walk in nine stops.
+    prompt: Quiet and inviting, like holding a door open.
+    pause_after_s: 1.8
