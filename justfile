@@ -1,4 +1,4 @@
-# justfile for the video studio (movie2): narrated p5.js videos, timed by their audio
+# justfile for the video studio (on-cue): narrated p5.js videos, timed by their audio
 # Run `just --list` to see all targets
 # Typical loop: just narrate <video> → just stills <video> → just sheet <video> → just render <video> → just verify <video>
 # then just backup <video>; on a fresh clone, just restore <video> first.
@@ -6,7 +6,7 @@
 # VIDEO accepts a slug or videos/<slug>. Generated files live in out/<slug>/ and are never committed.
 
 fps := "30"  # must match FPS in engine/engine.js
-backup_dir := env_var("HOME") / "drive/projects/ai-generated/movie2"
+backup_dir := env_var("HOME") / "drive/projects/ai-generated/on-cue"
 
 # --- Dev ---
 

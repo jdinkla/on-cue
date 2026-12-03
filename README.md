@@ -1,4 +1,4 @@
-# movie2: a video studio
+# on-cue: a video studio
 
 Narrated explainer videos at 30 fps, drawn with [p5.js](https://p5js.org/)
 and rendered by Python (Playwright + ffmpeg): landscape 1920×1080, or 9:16
@@ -55,7 +55,7 @@ argument.
 | `stills`, `sheet` | Render every 30th frame as PNG; tile them into one sheet |
 | `verify` | `probe` (streams, duration) + `sync` (speech vs. cue starts) + `contact` (1 fps sheet) |
 | `clean` | Remove renders, keep the paid-for narration cache |
-| `backup`, `restore` | Copy `out/<video>/` to `~/drive/projects/ai-generated/movie2/<video>/` and back |
+| `backup`, `restore` | Copy `out/<video>/` to `~/drive/projects/ai-generated/on-cue/<video>/` and back |
 
 ## Layout
 

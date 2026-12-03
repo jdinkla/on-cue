@@ -1,5 +1,5 @@
 [project]
-name = "movie2"
+name = "on-cue"
 version = "0.1.0"
 description = "Video studio: narrated explainer videos drawn with p5.js, timed by their audio, rendered with Playwright and ffmpeg"
 requires-python = ">=3.12"

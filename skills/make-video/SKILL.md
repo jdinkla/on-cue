@@ -1,17 +1,17 @@
 ---
 name: make-video
-description: Make a narrated explainer or animated video with Jörn's video studio (p5.js scenes, TTS voice-over that sets the timing, rendered to MP4 with Python, Playwright and ffmpeg). Use whenever the user wants to create, extend, re-render, re-voice or restyle a video, an animated explainer, a motion-graphics clip, a talking-head-free tutorial video, or "a video about X", even if they don't mention p5.js, the studio, or movie2. Also use when they ask how the video pipeline works or want a new visual style for videos.
+description: Make a narrated explainer or animated video with Jörn's video studio (p5.js scenes, TTS voice-over that sets the timing, rendered to MP4 with Python, Playwright and ffmpeg). Use whenever the user wants to create, extend, re-render, re-voice or restyle a video, an animated explainer, a motion-graphics clip, a talking-head-free tutorial video, or "a video about X", even if they don't mention p5.js, the studio, or on-cue. Also use when they ask how the video pipeline works or want a new visual style for videos.
 ---
 
 # Make a video
 
-Videos are made in the **video studio** repo: `/Users/jdinkla/repositories/movie2`
-(GitHub: `jdinkla/movie2`). Work there, whatever folder this session started in;
+Videos are made in the **video studio** repo: `/Users/jdinkla/repositories/on-cue`
+(GitHub: `jdinkla/on-cue`). Work there, whatever folder this session started in;
 a new video is a new folder `videos/<slug>/` in that repo, not a new project.
 
 ## First: load the studio's own guide
 
-Read `/Users/jdinkla/repositories/movie2/CLAUDE.md` before doing anything else,
+Read `/Users/jdinkla/repositories/on-cue/CLAUDE.md` before doing anything else,
 then run `just --list` in the repo. The guide is the single source of truth:
 layout, the engine contract, audio-first timing, rendering, checks and the
 problems already solved. This skill only gives the workflow. If the two ever

@@ -41,7 +41,7 @@ for review `stills`, `sheet`, `verify` (`probe` + `sync` + `contact`), and
 **Generated files are never committed.** Everything `narrate.py` and
 `render.py` write, `timeline.json` included, lives in `out/<slug>/`.
 `just backup <slug>` copies it (minus stills) to
-`~/drive/projects/ai-generated/movie2/<slug>/`; `just restore <slug>` copies
+`~/drive/projects/ai-generated/on-cue/<slug>/`; `just restore <slug>` copies
 it back, e.g. on a fresh clone. The backup is where the paid-for audio and
 its matching timeline survive: re-narrating makes a new take with new timings.
 
