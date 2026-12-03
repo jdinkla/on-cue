@@ -15,9 +15,9 @@ hand-drawn technical zine). Tokens and SVG shapes come from the site's
   portrait the header moves down by `SAFE.top` and drops the nav (no room);
   no kladde short exists yet, so its portrait look is untested.
 
-## Fonts (vendored in `fonts/`)
+## Fonts (vendored in `fonts/`, all SIL OFL 1.1, licences in `fonts/*-OFL.txt`)
 
-- **Excalifont** (OFL-1.1, taken from the site): display text and
+- **Excalifont** (taken from the site): display text and
   hand-written notes. It has a single weight; never fake bold.
 - **Atkinson Hyperlegible Next** (variable): body text. Its slashed zero is
   intended.

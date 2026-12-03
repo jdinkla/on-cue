@@ -97,3 +97,15 @@ transcripts. Timing feel and voice quality are judged by a human.
 make a new video or style, and the gotchas found so far. Open work is tracked
 on a [Backlog.md](https://github.com/MrLesk/Backlog.md) board
 (`backlog task list --plain`).
+
+## License
+
+[MIT](LICENSE), for everything written here: code, styles, scripts and scenes.
+
+Vendored third-party files keep their own licences:
+
+| What | Where | Licence |
+|---|---|---|
+| [p5.js](https://p5js.org/) 1.11.13 | `engine/vendor/p5.min.js` | LGPL 2.1 (`engine/vendor/p5-LICENSE.txt`) |
+| Excalifont, Atkinson Hyperlegible Next, Fragment Mono | `styles/kladde/fonts/` | SIL OFL 1.1 (`*-OFL.txt` next to each font) |
+| Spectral, Barlow Condensed, IBM Plex Mono | `styles/gemba/fonts/` | SIL OFL 1.1 (`*-OFL.txt` next to each font) |
