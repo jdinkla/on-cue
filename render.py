@@ -2,6 +2,7 @@
 
     uv run render.py videos/<slug>                      # full movie with narration -> out/<slug>/movie.mp4
     uv run render.py videos/<slug> --stills 0 150 420   # only these frames -> out/<slug>/stills/
+    uv run render.py videos/<slug> --every 30           # every 30th frame plus the last, as stills
     uv run render.py videos/<slug> --serve              # live preview with a scrubber in your browser
 
 Python drives a headless Chromium via Playwright. The sketch never reads the
@@ -115,9 +116,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("video", help="videos/<slug> (or just the slug)")
     parser.add_argument("--out", type=Path, help="output video file (default: out/<slug>/movie.mp4)")
-    parser.add_argument("--stills", type=int, nargs="+", metavar="N", help="render only these frames as PNGs")
+    stills = parser.add_mutually_exclusive_group()
+    stills.add_argument("--stills", type=int, nargs="+", metavar="N", help="render only these frames as PNGs")
+    stills.add_argument("--every", type=int, metavar="N", help="render every N-th frame, plus the last, as PNGs")
     parser.add_argument("--serve", action="store_true", help="serve the sketch for a live browser preview")
     args = parser.parse_args()
+    if args.every is not None and args.every < 1:
+        parser.error("--every must be at least 1")
     video = load_video(args.video)
 
     if args.serve:
@@ -144,13 +149,19 @@ def main() -> None:
         movie = page.evaluate("window.MOVIE")
         if (movie["W"], movie["H"]) != video.size:
             sys.exit(f"engine renders {movie['W']}x{movie['H']}, studio.py expects {video.size}: FORMATS out of step")
-        if args.stills:
+        if args.every:
+            last = movie["TOTAL"] - 1
+            render_stills(page, video, [*range(0, last, args.every), last])
+        elif args.stills:
             render_stills(page, video, args.stills)
         else:
             print(f"rendering {video.slug} ({video.style}): {movie['TOTAL']} frames at {movie['FPS']} fps, {movie['W']}x{movie['H']}")
             render_movie(page, movie, video, args.out or video.out / "movie.mp4")
+        misses = page.evaluate("saidMisses()")
         browser.close()
     httpd.shutdown()
+    if misses:  # each was already printed as a sketch warning; its reveal shows at scene start
+        sys.exit(f"{len(misses)} said() anchor(s) matched no spoken word: fix them in scenes.js")
 
 
 if __name__ == "__main__":

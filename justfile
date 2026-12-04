@@ -6,7 +6,6 @@
 # VIDEO accepts a slug, videos/<slug>, or a path to a video folder. Videos are looked up in videos/ (the examples)
 # and then in $ON_CUE_VIDEOS_DIR (your own; set it in .envrc.local). Generated files live in out/<slug>/ and are never committed.
 
-fps := "30"  # must match FPS in engine/engine.js
 # Optional: where `backup`/`restore` keep out/<video>/. Unset on machines without a backup.
 # Set it in .envrc.local (git-ignored, loaded by .envrc): export ON_CUE_BACKUP_DIR=~/some/synced/folder
 backup_dir := env_var_or_default("ON_CUE_BACKUP_DIR", "")
@@ -63,9 +62,8 @@ stills VIDEO EVERY="30":
     #!/usr/bin/env bash
     set -euo pipefail
     slug="{{file_name(VIDEO)}}"
-    total=$(python3 -c "import json, math; print(math.ceil(json.load(open('out/$slug/timeline.json'))['total_s'] * {{fps}}))")
     rm -rf "out/$slug/stills"
-    uv run render.py "$slug" --stills $(seq 0 {{EVERY}} $((total - 1))) $((total - 1)) | tail -1
+    uv run render.py "{{VIDEO}}" --every {{EVERY}} | tail -1
 
 [group('review')]
 [doc("Tile the stills into one review sheet -> out/<video>/sheet.png")]

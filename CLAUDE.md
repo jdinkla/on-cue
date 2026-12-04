@@ -61,6 +61,7 @@ Underneath:
 uv run narrate.py videos/<slug>                   # only changed cues hit the API; fully cached runs need no keys
 uv run render.py videos/<slug>                    # -> out/<slug>/movie.mp4 (~100 s for ~1000 frames)
 uv run render.py videos/<slug> --stills 0 280 899 # -> out/<slug>/stills/frame_NNNN.png
+uv run render.py videos/<slug> --every 30         # every 30th frame plus the last (`just stills`)
 uv run render.py videos/<slug> --serve            # preview with scrubber (space = play/pause), no sound
 ```
 
@@ -160,8 +161,10 @@ its scenes, unless the new style provides functions with the same names.
   on-screen numbers from them.
 - `said(scene, word, nth)` returns the scene-local second at which the word
   is spoken. It matches **Whisper's spelling** ("P5", "FFmpeg", "30", "MP4"),
-  ignoring case and punctuation. A miss logs a console warning, which
-  `render.py` prints. Whisper's times are approximate (±0.1–0.2 s): fine for
+  ignoring case and punctuation. A miss returns 0 (the reveal shows at
+  scene start) and logs a console warning; `render.py` prints it and exits
+  non-zero after writing its output. Stills only catch misses in the frames
+  they draw. Whisper's times are approximate (±0.1–0.2 s): fine for
   starting animations, not for lip-sync.
 - Seeds (`noiseSeed(8)`, `randomSeed(8)`) are set before `STYLE.setup()`;
   keep that order, or the paper grain changes.

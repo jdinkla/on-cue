@@ -681,6 +681,7 @@ name = "on-cue"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "openai" },
     { name = "playwright" },
     { name = "pyyaml" },
     { name = "ttspy" },
@@ -688,6 +689,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "openai", specifier = ">=2" },
     { name = "playwright", specifier = ">=1.55" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "ttspy", git = "https://github.com/jdinkla/ttspy.git?tag=v0.2.0" },

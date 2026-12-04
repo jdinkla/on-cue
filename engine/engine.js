@@ -45,6 +45,7 @@ window.ready = false;
 window.loadError = null;
 window.renderFrame = (n) => { frame = n; redraw(); };
 window.grab = () => document.querySelector('canvas').toDataURL('image/png');
+window.saidMisses = () => [...warned];  // render.py fails on these
 
 function setup() {
   pixelDensity(1);
@@ -113,6 +114,7 @@ const warned = new Set();
 
 // Scene-local time at which `word` (its nth occurrence) is spoken in the scene's cue.
 // Matches Whisper's spelling ("P5", "FFmpeg", "30"), ignoring case and punctuation.
+// A miss returns 0 (the reveal shows at scene start) and makes render.py exit non-zero.
 function said(scene, word, nth = 0) {
   const hit = scene.cue.words.filter((w) => norm(w.word) === norm(word))[nth];
   if (hit) return hit.start_s - scene.start;
