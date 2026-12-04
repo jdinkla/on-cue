@@ -41,8 +41,11 @@ for review `stills`, `sheet`, `verify` (`probe` + `sync` + `contact`), and
 **Generated files are never committed.** Everything `narrate.py` and
 `render.py` write, `timeline.json` included, lives in `out/<slug>/`.
 `just backup <slug>` copies it (minus stills) to
-`~/drive/projects/ai-generated/on-cue/<slug>/`; `just restore <slug>` copies
-it back, e.g. on a fresh clone. The backup is where the paid-for audio and
+`$ON_CUE_BACKUP_DIR/<slug>/`; `just restore <slug>` copies
+it back, e.g. on a fresh clone. The backup is optional and per machine:
+`ON_CUE_BACKUP_DIR` is set in `.envrc.local` (git-ignored, loaded by
+`.envrc`); where it is unset, both commands stop with a message. Check
+that it is set before relying on it. The backup is where the paid-for audio and
 its matching timeline survive: re-narrating makes a new take with new timings.
 
 Underneath:

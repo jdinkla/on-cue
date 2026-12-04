@@ -37,7 +37,7 @@ inputs give the same frames.
 
 ```sh
 just install                      # uv sync + headless Chromium for Playwright
-just restore how-to-make-videos   # get audio + timeline from the backup, if there is one
+just restore how-to-make-videos   # optional: get audio + timeline from your backup, if you have one
 just narrate how-to-make-videos   # only changed cues hit the API
 just render  how-to-make-videos   # -> out/how-to-make-videos/movie.mp4
 just preview how-to-make-videos   # http://127.0.0.1:8000, scrubber, no sound
@@ -54,7 +54,7 @@ argument.
 | `stills`, `sheet` | Render every 30th frame as PNG; tile them into one sheet |
 | `verify` | `probe` (streams, duration) + `sync` (speech vs. cue starts) + `contact` (1 fps sheet) |
 | `clean` | Remove renders, keep the paid-for narration cache |
-| `backup`, `restore` | Copy `out/<video>/` to `~/drive/projects/ai-generated/on-cue/<video>/` and back |
+| `backup`, `restore` | Optional: copy `out/<video>/` to `$ON_CUE_BACKUP_DIR/<video>/` and back |
 
 ## Layout
 
@@ -71,8 +71,10 @@ examples/     a trimmed timeline.json, to show the format
 docs/         the example still above (the one rendered image kept in git)
 ```
 
-Generated files live in `out/` and are never committed. `just backup` keeps
-them; re-narrating instead makes a new take with new timings.
+Generated files live in `out/` and are never committed. The backup is
+optional: set `ON_CUE_BACKUP_DIR` (e.g. in a git-ignored `.envrc.local`,
+which `.envrc` loads) and `just backup` keeps them there. Without a backup,
+re-narrating makes a new take with new timings.
 
 Existing: styles `kladde` (the hand-drawn look of
 [jdinkla.github.io](https://jdinkla.github.io/)) and `gemba` (the look of

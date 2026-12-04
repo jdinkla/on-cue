@@ -1,4 +1,5 @@
 out/
 .venv/
+.envrc.local
 .playwright-mcp/
 __pycache__/

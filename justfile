@@ -1,12 +1,14 @@
 # justfile for the video studio (on-cue): narrated p5.js videos, timed by their audio
 # Run `just --list` to see all targets
 # Typical loop: just narrate <video> → just stills <video> → just sheet <video> → just render <video> → just verify <video>
-# then just backup <video>; on a fresh clone, just restore <video> first.
+# then just backup <video>; on a fresh clone, just restore <video> first (both need ON_CUE_BACKUP_DIR).
 #
 # VIDEO accepts a slug or videos/<slug>. Generated files live in out/<slug>/ and are never committed.
 
 fps := "30"  # must match FPS in engine/engine.js
-backup_dir := env_var("HOME") / "drive/projects/ai-generated/on-cue"
+# Optional: where `backup`/`restore` keep out/<video>/. Unset on machines without a backup.
+# Set it in .envrc.local (git-ignored, loaded by .envrc): export ON_CUE_BACKUP_DIR=~/some/synced/folder
+backup_dir := env_var_or_default("ON_CUE_BACKUP_DIR", "")
 
 # --- Dev ---
 
@@ -123,11 +125,12 @@ verify VIDEO: (probe VIDEO) (sync VIDEO) (contact VIDEO)
 # --- Backup ---
 
 [group('backup')]
-[doc("Copy out/<video>/ (narration cache, narration.wav, timeline.json, movie.mp4) to the drive backup; skips stills")]
+[doc("Copy out/<video>/ (narration cache, narration.wav, timeline.json, movie.mp4) to $ON_CUE_BACKUP_DIR; skips stills")]
 backup VIDEO:
     #!/usr/bin/env bash
     set -euo pipefail
     slug="{{file_name(VIDEO)}}"
+    [ -n "{{backup_dir}}" ] || { echo "no backup configured: set ON_CUE_BACKUP_DIR (e.g. in .envrc.local)" >&2; exit 1; }
     dest="{{backup_dir}}/$slug"
     [ -d "out/$slug" ] || { echo "nothing to back up: out/$slug does not exist" >&2; exit 1; }
     mkdir -p "$dest"
@@ -136,11 +139,12 @@ backup VIDEO:
     du -sh "$dest"
 
 [group('backup')]
-[doc("Copy the drive backup back into out/<video>/ (e.g. on a fresh clone); never overwrites newer local files")]
+[doc("Copy the backup in $ON_CUE_BACKUP_DIR back into out/<video>/ (e.g. on a fresh clone); never overwrites newer local files")]
 restore VIDEO:
     #!/usr/bin/env bash
     set -euo pipefail
     slug="{{file_name(VIDEO)}}"
+    [ -n "{{backup_dir}}" ] || { echo "no backup configured: set ON_CUE_BACKUP_DIR (e.g. in .envrc.local)" >&2; exit 1; }
     src="{{backup_dir}}/$slug"
     [ -d "$src" ] || { echo "no backup for $slug in {{backup_dir}}" >&2; exit 1; }
     mkdir -p "out/$slug"
