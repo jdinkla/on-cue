@@ -1,11 +1,11 @@
 ---
 id: TASK-6
 title: Decide where video sources live (out of the studio repo)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-02T15:44:00Z'
-updated_date: '2026-12-04T10:49:09Z'
+updated_date: '2026-12-04T11:49:29Z'
 labels: []
 dependencies: []
 references:
@@ -36,7 +36,7 @@ Needs Jörn's decision before implementation; not delegable as written.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Jörn has chosen an option (A, B, C or another) and the decision is recorded in this task
-- [ ] #2 Videos other than the kept example (if any) are no longer committed in the studio repo, and their sources are not lost: each has a home with version history or an explicit, documented backup
+- [x] #2 Videos other than the kept example (if any) are no longer committed in the studio repo, and their sources are not lost: each has a home with version history or an explicit, documented backup
 - [x] #3 narrate.py, render.py, the engine loader and all just recipes find a video in its new location; `just render <slug>` produces frame-identical output for how-to-make-videos and ai-took-a-different-path before and after the move (compare video frame hashes with ffmpeg framemd5)
 - [x] #4 CLAUDE.md, README.md and skills/make-video/SKILL.md describe where video sources live and how a new video is started
 <!-- AC:END -->
@@ -65,3 +65,9 @@ Implemented 2026-12-04 (uncommitted in the studio working tree; waiting for Jör
 - Verification: framemd5 of full renders before and after the move is identical for how-to-make-videos (1065 frames) and ai-took-a-different-path (2502 frames). `just videos` lists all four. narrate.py without API keys reports every cue cached for the three moved videos and rewrites timeline.json and narration.wav byte-identically. `just verify go-and-see-short` passes (worst offset 0.04 s).
 - AC #4: skills/make-video/SKILL.md was removed in 074d96a; CLAUDE.md and README.md are updated. The README still is now a frame of how-to-make-videos.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Option A+B. The studio finds videos in `videos/` (its examples) and then in `$ON_CUE_VIDEOS_DIR`; a path to a video folder also works; `out/<slug>/` stays in the studio. The three content videos moved to the local repo `/Volumes/JD/repositories/on-cue-videos` (one signed import commit, no remote yet) and were removed here in 9a335b0. Verified: full renders of how-to-make-videos and ai-took-a-different-path are frame-identical before and after (framemd5); narrate reuses every cached cue for the moved videos; `just verify go-and-see-short` passes. Follow-up for Jörn: give the videos repo a remote, and set `ON_CUE_VIDEOS_DIR` on the Mac mini.
+<!-- SECTION:FINAL_SUMMARY:END -->
