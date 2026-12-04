@@ -65,7 +65,6 @@ videos/<v>/   script.yaml, scenes.js, NOTES.md
 narrate.py    script.yaml -> narration audio + timeline.json
 render.py     scenes -> frames -> ffmpeg -> MP4
 studio.py     where a video's files live
-skills/       the make-video skill for Claude Code
 out/<v>/      narration cache, narration.wav, timeline.json, movie.mp4, stills
 examples/     a trimmed timeline.json, to show the format
 docs/         the example still above (the one rendered image kept in git)
@@ -89,8 +88,8 @@ trailer for the walk) with its ~41 s YouTube Short `go-and-see-short`.
 
 This studio is built and operated with Claude Code (Opus 5.5). Claude wrote
 the engine, the style, the scripts and the scenes; Jörn Dinkla set the briefs
-and reviewed the results. The `make-video` skill in `skills/` drives the
-workflow. Claude can't watch or hear a video, so it checks its work with
+and reviewed the results. [`CLAUDE.md`](CLAUDE.md) holds the workflow.
+Claude can't watch or hear a video, so it checks its work with
 stills, contact sheets, ffprobe, audio-sync measurement and Whisper
 transcripts. Timing feel and voice quality are judged by a human.
 

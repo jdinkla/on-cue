@@ -15,7 +15,6 @@ videos/<slug>/     script.yaml (style + narration cues), scenes.js, NOTES.md
 narrate.py         script.yaml -> narration audio + timeline.json   (ttspy TTS, Whisper word times)
 render.py          scenes -> frames -> ffmpeg -> MP4 with narration (Playwright, headless Chromium)
 studio.py          where a video's files live (shared by both)
-skills/make-video/ the make-video skill (symlinked into ~/.claude/skills)
 out/<slug>/        narration segments + cache, narration.wav, timeline.json, movie.mp4, stills
 examples/          timeline.json: the first two cues of a real timeline, to show the format
 ```
@@ -24,13 +23,6 @@ Existing: styles `kladde` (jdinkla.github.io) and `gemba`
 (jdinkla.github.io/go-and-see); videos `how-to-make-videos` (the first
 example; nothing may depend on it), `ai-took-a-different-path` (kladde) and
 `go-and-see` (gemba) and its 9:16 cut `go-and-see-short`.
-
-The skill `make-video` lives in `skills/make-video/SKILL.md` and is linked
-into user scope (`~/.claude/skills/make-video` → this repo; verified to load
-from other folders). It sends sessions started anywhere to this repo and this
-file. It holds only the workflow steps; if you change the workflow here, check
-that it still agrees. On a new machine, recreate the link:
-`ln -s "$PWD/skills/make-video" ~/.claude/skills/make-video`.
 
 ## Commands
 
@@ -66,7 +58,8 @@ environment. For a one-off command without the direnv hook, use
 
 ## Making a new video
 
-1. **Pin the brief** with the user: topic, audience, length, style
+1. **Pin the brief** with the user: topic, audience, length, format
+   (landscape, or a 9:16 `short`; a short is its own video), style
    (existing, or a new one; see below), and perspective: when the video is
    about a person's own text, the synthetic voice speaks in the third person
    unless the user decides otherwise. Ask; don't guess. For a video about an
@@ -80,7 +73,9 @@ environment. For a one-off command without the direnv hook, use
    To choose a voice, synthesize one cue in a few voices with ttspy's
    `TTSClient(provider).generate_audio(text, voice_id=…, model_id=…,
    output_format="wav", prompt=…)` (`.audio_data` is the WAV), save to the
-   scratchpad, and let the user play them (`afplay`).
+   scratchpad, and let the user play them (`afplay`). Show the user the
+   spoken text before synthesizing: it is cheap to change now, and it sets
+   the pacing for everything after.
 3. `uv run narrate.py videos/<slug>` gives the real durations and word times.
    Check the cue lengths against how much each scene has to show *before*
    drawing anything. A crowded scene gets a longer pause, not faster animation.
@@ -153,7 +148,7 @@ its scenes, unless the new style provides functions with the same names.
 ## Audio first (narrate.py)
 
 `narrate.py` is a thin adapter. Synthesis lives in ttspy (`synthesize_script`,
-git dependency pinned to tag `v0.2.0`, repo in `/Volumes/JD/repositories/ttspy`);
+git dependency pinned to tag `v0.2.0`, github.com/jdinkla/ttspy);
 Whisper word times and `timeline.json` live here.
 
 - ttspy synthesizes each cue on its own, so durations are measured, not
@@ -252,8 +247,6 @@ Timing feel, voice quality and smoothness need a human. Say so plainly.
 ## Open work
 
 Tracked on the Backlog.md board (`backlog task list --plain`), not here.
-Cross-repo: Polyptych-media-creator TASK-120 moves its audio pipeline onto
-the same ttspy layer (repos in `/Volumes/JD/repositories/`).
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.52.0 -->
