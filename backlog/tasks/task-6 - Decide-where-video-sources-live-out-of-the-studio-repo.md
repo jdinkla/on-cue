@@ -1,9 +1,11 @@
 ---
 id: TASK-6
 title: Decide where video sources live (out of the studio repo)
-status: To Do
-assignee: []
-created_date: '2026-10-02 15:44'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-10-02T15:44:00Z'
+updated_date: '2026-12-04T10:39:00Z'
 labels: []
 dependencies: []
 references:
@@ -38,3 +40,21 @@ Needs Jörn's decision before implementation; not delegable as written.
 - [ ] #3 narrate.py, render.py, the engine loader and all just recipes find a video in its new location; `just render <slug>` produces frame-identical output for how-to-make-videos and ai-took-a-different-path before and after the move (compare video frame hashes with ffmpeg framemd5)
 - [ ] #4 CLAUDE.md, README.md and skills/make-video/SKILL.md describe where video sources live and how a new video is started
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Baseline: framemd5 of how-to-make-videos and ai-took-a-different-path rendered with the current code.
+2. studio.py: a video is looked up in `videos/<slug>` first, then in `$ON_CUE_VIDEOS_DIR/<slug>`; an explicit path to a video folder also works. `out/<slug>/` stays in the studio.
+3. render.py: the HTTP server maps `/videos/<slug>/` to the video folder, so engine/index.html stays unchanged.
+4. justfile: `videos` lists both places.
+5. Create the videos repo next to the studio (local git repo, no remote), import the three videos, remove them here.
+6. Re-render both videos, compare framemd5.
+7. Update CLAUDE.md and README.md (skills/make-video/SKILL.md no longer exists).
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decision (Jörn, 2026-12-04): A+B. The studio keeps `how-to-make-videos` as its example; `ai-took-a-different-path`, `go-and-see` and `go-and-see-short` move to a separate private videos repo that the studio finds through a setting. A new short about the tool itself replaces `go-and-see-short` as the 9:16 example (separate task).
+<!-- SECTION:NOTES:END -->
