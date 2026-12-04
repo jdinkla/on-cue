@@ -1,0 +1,61 @@
+# on-cue-short: a 9:16 YouTube Short about this studio itself (~40 s), and
+# the repo's example for `format: short` and the `gemba` style.
+#
+# Topic: audio first. The narration is made before anything is drawn, and
+# what you see appears on cue. (how-to-make-videos covers frames and the
+# render pipeline; this one does not repeat it.)
+#
+#   text     what the TTS model says; spelled for speech ("F F mpeg")
+#   caption  what subtitles show (defaults to text)
+#   prompt   delivery hint, sent to models that take one (OpenAI instructions, Gemini)
+
+style: gemba
+format: short            # 1080x1920; lay out inside the engine's SAFE margins
+
+voice:
+  provider: openai
+  model: gpt-4o-mini-tts
+  voice: nova            # as in how-to-make-videos
+  output_format: wav
+  prompt: >-
+    A candid engineer explaining something to a colleague. Warm, relaxed,
+    a slight smile in the voice. Conversational, not salesy, not a trailer.
+
+cues:
+  - id: hook
+    text: >-
+      Most explainer videos are drawn first, and the voice is squeezed in
+      after. This one was made the other way round.
+    pause_after_s: 1.2  # the cards change places on the last words; let that be seen
+
+  - id: script
+    text: >-
+      It starts as a script. Every line is spoken by a synthetic voice, and
+      its length is measured.
+    pause_after_s: 1.2  # the measured lengths appear late in the cue; give them time
+
+  - id: words
+    text: >-
+      Then the audio is transcribed, so the picture knows when each word is
+      said.
+    pause_after_s: 0.9
+
+  - id: cue
+    text: >-
+      Nothing on screen has a hard-coded time. Things appear on cue: when the
+      word is spoken.
+    prompt: A small beat before "on cue", and let it land.
+    pause_after_s: 0.9
+
+  - id: render
+    text: >-
+      Python steps a browser frame by frame, and F F mpeg joins picture and
+      sound.
+    caption: >-
+      Python steps a browser frame by frame, and ffmpeg joins picture and
+      sound.
+    pause_after_s: 1.0  # movie.mp4 appears on the last words
+
+  - id: outro
+    text: This short was made exactly that way. It's called on cue.
+    pause_after_s: 1.6

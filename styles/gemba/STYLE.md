@@ -50,7 +50,7 @@ or draw the shape (as `dashTile` does).
 
 | Motif | Function |
 |---|---|
-| header ("GO AND SEE", rule) and the dark "YOU ARE HERE" strip: one yellow stop per scene with a `nav`, the current one ringed, its `nav` as label | `drawHeader` (via `STYLE.under`) |
+| header (`STYLE.brand`, default "GO AND SEE"; a video sets its own name in `scenes.js`; rule) and the dark "YOU ARE HERE" strip: one yellow stop per scene with a `nav`, the current one ringed, its `nav` as label | `drawHeader` (via `STYLE.under`) |
 | era paper, blended between scenes | `eraAt`, `P` |
 | letter-spaced text (canvas `letterSpacing`, scoped by push/pop) | `spacedText`, `spacedWidth` |
 | headline / label / kicker / body / italic text, wrapped paragraphs | `displayText`, `uiText`, `kicker`, `monoText`, `bodyText`, `italicText`, `wrapText`, `paragraph` |
@@ -66,4 +66,4 @@ The station markers carry meaning on the site (sourced, argued, forecast):
 don't use them as decoration.
 
 Motion: the engine's `fadeUp`; the site itself has no signature animation.
-`street` and `transcript` are not used by `go-and-see` yet.
+`street` and `transcript` are used by `on-cue-short`, not by `go-and-see`.

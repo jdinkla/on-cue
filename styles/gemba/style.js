@@ -21,7 +21,6 @@ const BODY = 'Spectral', ITALIC = 'Spectral Italic', BODY_SEMI = 'Spectral 600';
 const MONO = 'IBM Plex Mono', MONO_MED = 'IBM Plex Mono 500';
 // Margins: 240 in landscape; in portrait just inside the format's SAFE margins.
 const LEFT_X = W > H ? 240 : SAFE.left + 30, RIGHT_X = W - (W > H ? 240 : SAFE.right + 30), CX = W / 2;
-const BRAND = 'GO AND SEE';
 // The header starts at SAFE.top (0 in landscape); content starts below TOP.
 const HEADER_Y = SAFE.top, HEADER_H = 84, STRIP_H = 40, TOP = HEADER_Y + HEADER_H + STRIP_H;
 
@@ -34,6 +33,7 @@ const ERAS = {
 let P = ERAS.warm;  // the current era's palette, blended at scene changes; read by scenes
 
 const STYLE = {
+  brand: 'GO AND SEE',  // the header's name; a video may set STYLE.brand in its scenes.js
   fonts: [DISPLAY, UI, BODY, ITALIC, BODY_SEMI, MONO, MONO_MED],
   setup() {},
   paper() {
@@ -72,7 +72,7 @@ function drawHeader(t) {
   noStroke(); fill(hp.paper); rect(0, 0, W, y0 + HEADER_H);
   stroke(hp.rule); strokeWeight(1.5); line(0, y0 + HEADER_H, W, y0 + HEADER_H);
   pop();
-  uiText(BRAND, LEFT_X, y0 + 56, 34, hp.ink, { font: DISPLAY, spacing: 0.08 });
+  uiText(STYLE.brand, LEFT_X, y0 + 56, 34, hp.ink, { font: DISPLAY, spacing: 0.08 });
 
   push(); noStroke(); fill(C.concrete); rect(0, y0 + HEADER_H, W, STRIP_H); pop();
   const y = y0 + HEADER_H + STRIP_H / 2;

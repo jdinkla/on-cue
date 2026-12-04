@@ -11,7 +11,7 @@ the next agent doesn't have to rediscover it.
 ```
 engine/            engine.js (playback, timeline, said(), reveals, scrubber), index.html, vendor/p5.min.js
 styles/<style>/    style.js (tokens, STYLE hooks, drawing primitives), fonts.css, fonts/, STYLE.md
-videos/<slug>/     script.yaml (style + narration cues), scenes.js, NOTES.md
+videos/<slug>/     script.yaml (style + narration cues), scenes.js, NOTES.md   (the examples)
 narrate.py         script.yaml -> narration audio + timeline.json   (ttspy TTS, Whisper word times)
 render.py          scenes -> frames -> ffmpeg -> MP4 with narration (Playwright, headless Chromium)
 studio.py          where a video's files live (shared by both)
@@ -19,10 +19,25 @@ out/<slug>/        narration segments + cache, narration.wav, timeline.json, mov
 examples/          timeline.json: the first two cues of a real timeline, to show the format
 ```
 
-Existing: styles `kladde` (jdinkla.github.io) and `gemba`
-(jdinkla.github.io/go-and-see); videos `how-to-make-videos` (the first
-example; nothing may depend on it), `ai-took-a-different-path` (kladde) and
-`go-and-see` (gemba) and its 9:16 cut `go-and-see-short`.
+Existing styles: `kladde` (jdinkla.github.io) and `gemba`
+(jdinkla.github.io/go-and-see).
+
+**Where videos live.** This repo holds the studio and its examples only:
+`videos/how-to-make-videos` (landscape, kladde; the first example; nothing
+may depend on it) and `videos/on-cue-short` (9:16, gemba; about audio
+first). Every other video is content and lives outside, in the
+folder named by `ON_CUE_VIDEOS_DIR` (set in `.envrc.local`, git-ignored),
+usually its own repository with one folder per video. A slug is looked up
+in `videos/` first, then there; a path to a video folder also works.
+`just videos` lists both. `out/<slug>/` is always in this repo, wherever
+the sources are. Below, `videos/<slug>` stands for either place. Check
+whether `ON_CUE_VIDEOS_DIR` is set before concluding a video does not exist.
+
+Jörn's own videos (`ai-took-a-different-path`, `go-and-see`,
+`go-and-see-short`) moved out on 2026-12-04; mentions of them below are
+history, not files in this repo. After changing a style or the engine,
+re-check the videos outside too (hash stills before and after): they call
+the style's primitives.
 
 ## Commands
 
@@ -58,7 +73,9 @@ environment. For a one-off command without the direnv hook, use
 
 ## Making a new video
 
-1. **Pin the brief** with the user: topic, audience, length, format
+1. **Pin the brief** with the user: where it lives (an example for this
+   repo, or content for `ON_CUE_VIDEOS_DIR`; content is the default),
+   topic, audience, length, format
    (landscape, or a 9:16 `short`; a short is its own video), style
    (existing, or a new one; see below), and perspective: when the video is
    about a person's own text, the synthetic voice speaks in the third person
@@ -99,7 +116,9 @@ keep the `latin` subset, licence from `github.com/google/fonts/ofl/<name>/`)
 and record the result in `STYLE.md`.
 
 A style may also define `SCENES[].<field>` it reads itself (`gemba` reads
-`era`): the engine passes scenes through untouched.
+`era`): the engine passes scenes through untouched. For a setting of the
+whole video, the style puts a default on `STYLE` and `scenes.js` assigns it
+(`gemba`: `STYLE.brand = 'ON CUE'`, the name in the header).
 
 A style is `styles/<name>/style.js` + `fonts.css` + `fonts/`. Its contract
 with the engine is only `STYLE = { fonts, setup(), paper(), under(t), over(t) }`;
@@ -113,7 +132,9 @@ its scenes, unless the new style provides functions with the same names.
 - `engine/index.html?video=<slug>&style=<name>&format=<format>[&render]` loads, in order:
   p5, `engine.js`, `styles/<name>/style.js` and `fonts.css`, then
   `videos/<slug>/scenes.js` (via `document.write`, so it all runs before p5
-  starts on window load). All classic scripts share global scope, as p5
+  starts on window load). `render.py`'s server answers `/videos/<slug>/`
+  from the video's folder, wherever it lives, so the URL is the same for
+  videos outside the repo. All classic scripts share global scope, as p5
   global mode requires.
 - The engine provides `W`, `H`, `SAFE`, `FORMAT`, `FPS`, `SECONDS`, `TOTAL`,
   `frame`, `TIMELINE`, `said()`, `activeScene(t)`, `at()`, `easeOut`,
@@ -236,6 +257,14 @@ Timing feel, voice quality and smoothness need a human. Say so plainly.
   because one coordinate kept a landscape constant. Look at portrait stills.
 - **Big display text** is wider than you'd guess. Measure with `textWidth`
   and check stills before placing anything next to it.
+- **A reveal on a cue's last words** is gone at once: the scene fades over
+  its last 0.4 s. Check the 1 fps contact sheet for things that show in only
+  one tile, and lengthen `pause_after_s` (free: the cue stays cached).
+- **A scene's opening can be empty** when its reveals wait for late words.
+  Look at the first seconds of each scene, not only its last frame.
+- **Develop without direnv**: if `direnv exec .` says `.envrc` is blocked,
+  don't approve it yourself; ask Jörn to run `just narrate <slug>` (direnv
+  works in his terminal). Fully cached runs need no keys.
 - **On-screen facts must match the render**: "30 seconds" or "900 frames"
   in text become wrong once the audio sets the length. Compute them.
 - **Playwright MCP screenshots** can only be saved under the project root

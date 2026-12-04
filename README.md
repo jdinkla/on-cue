@@ -7,11 +7,11 @@ and rendered by Python (Playwright + ffmpeg): landscape 1920×1080, or 9:16
 **Audio first:** each video's narration is synthesized before anything is
 drawn. The measured length of each spoken line sets when its scene starts and
 ends, and word times from Whisper trigger the animations within a scene. One
-repo holds many videos, and each video picks a visual style.
+studio makes many videos, and each video picks a visual style.
 
-![Last frame of ai-took-a-different-path: a hand-drawn 2016 checklist of six claims about AI, each marked with its 2025 verdict](docs/example-still.jpg)
+![A frame of how-to-make-videos: three hand-drawn boxes, p5.js, Python and ffmpeg, joined by arrows into a pipeline that ends in movie.mp4](docs/example-still.jpg)
 
-*The last frame of `ai-took-a-different-path`, rendered in the `kladde` style.*
+*A frame of the example video `how-to-make-videos`, rendered in the `kladde` style.*
 
 ## How it works
 
@@ -46,6 +46,20 @@ just preview how-to-make-videos   # http://127.0.0.1:8000, scrubber, no sound
 `just --list` shows all commands. Each takes the video slug as its first
 argument.
 
+## Your own videos
+
+The studio ships with two examples; your videos are content and live in a
+folder of their own, usually a separate repository, one folder per video
+(`script.yaml`, `scenes.js`, `NOTES.md`). Tell the studio where:
+
+```sh
+echo 'export ON_CUE_VIDEOS_DIR=~/path/to/my-videos' >> .envrc.local   # git-ignored, loaded by .envrc
+```
+
+A slug is looked up in `videos/` first, then in `$ON_CUE_VIDEOS_DIR`; a path
+to a video folder works too. `just videos` lists both. Generated files stay
+in the studio's `out/<slug>/`.
+
 | Command | What it does |
 |---|---|
 | `videos` | List videos and their styles |
@@ -61,7 +75,7 @@ argument.
 ```
 engine/       playback, timeline, said(), reveals, scrubber; vendored p5 1.11.13
 styles/<s>/   style.js (tokens, drawing primitives), fonts, STYLE.md
-videos/<v>/   script.yaml, scenes.js, NOTES.md
+videos/<v>/   script.yaml, scenes.js, NOTES.md (the examples; your own live in $ON_CUE_VIDEOS_DIR)
 narrate.py    script.yaml -> narration audio + timeline.json
 render.py     scenes -> frames -> ffmpeg -> MP4
 studio.py     where a video's files live
@@ -75,14 +89,12 @@ optional: set `ON_CUE_BACKUP_DIR` (e.g. in a git-ignored `.envrc.local`,
 which `.envrc` loads) and `just backup` keeps them there. Without a backup,
 re-narrating makes a new take with new timings.
 
-Existing: styles `kladde` (the hand-drawn look of
+Styles: `kladde` (the hand-drawn look of
 [jdinkla.github.io](https://jdinkla.github.io/)) and `gemba` (the look of
-[Go and See](https://jdinkla.github.io/go-and-see/)), and three videos:
-`how-to-make-videos` (~35 s, about this studio itself; the first example, not
-a dependency) and `ai-took-a-different-path` (~83 s, explains
-[an article](https://jdinkla.github.io/science/2025/12/30/ai-took-a-different-path.html)
-about six AI predictions from 2016), and `go-and-see` (~68 s, gemba, a
-trailer for the walk) with its ~41 s YouTube Short `go-and-see-short`.
+[Go and See](https://jdinkla.github.io/go-and-see/)). Example videos, both about
+this studio itself: `how-to-make-videos` (~35 s, landscape, kladde: frames
+and the render pipeline) and `on-cue-short` (~40 s, 9:16, gemba: audio
+first).
 
 ## Made with AI
 
