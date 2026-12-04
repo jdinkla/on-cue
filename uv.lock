@@ -690,7 +690,7 @@ dependencies = [
 requires-dist = [
     { name = "playwright", specifier = ">=1.55" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "ttspy", git = "ssh://git@github.com/jdinkla/ttspy.git?tag=v0.2.0" },
+    { name = "ttspy", git = "https://github.com/jdinkla/ttspy.git?tag=v0.2.0" },
 ]
 
 [[package]]
@@ -987,7 +987,7 @@ wheels = [
 [[package]]
 name = "ttspy"
 version = "0.2.0"
-source = { git = "ssh://git@github.com/jdinkla/ttspy.git?tag=v0.2.0#661014841351d14775f52d37ac5012c76c8f7ba0" }
+source = { git = "https://github.com/jdinkla/ttspy.git?tag=v0.2.0#661014841351d14775f52d37ac5012c76c8f7ba0" }
 dependencies = [
     { name = "elevenlabs" },
     { name = "google-cloud-texttospeech" },

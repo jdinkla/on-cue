@@ -30,7 +30,6 @@ inputs give the same frames.
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (Python ≥ 3.12), [just](https://just.systems/), ffmpeg
-- SSH access to GitHub: `ttspy` is a git dependency (tag `v0.2.0`)
 - For narration only: `OPENAI_API_KEY` (TTS and Whisper). `.envrc` loads it
   from gopass via [direnv](https://direnv.net/). Rendering needs no keys.
 
