@@ -33,9 +33,23 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def serve(port: int = 0) -> http.server.ThreadingHTTPServer:
-    """Serve the repo over HTTP (fonts and scripts don't load reliably from file://)."""
-    handler = functools.partial(QuietHandler, directory=str(ROOT))
+def serve(video: Video, port: int = 0) -> http.server.ThreadingHTTPServer:
+    """Serve the repo over HTTP (fonts and scripts don't load reliably from file://).
+
+    /videos/<slug>/ is the video's folder, wherever it lives (see studio.video_roots).
+    """
+    prefix = f"/videos/{video.slug}/"
+
+    class Handler(QuietHandler):
+        def translate_path(self, path: str) -> str:
+            clean = path.split("?", 1)[0].split("#", 1)[0]
+            if clean.startswith(prefix):
+                # translate_path normalises the rest, so ".." cannot leave the video folder
+                inside = Path(super().translate_path("/" + clean[len(prefix):])).relative_to(ROOT)
+                return str(video.dir / inside)
+            return super().translate_path(path)
+
+    handler = functools.partial(Handler, directory=str(ROOT))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
@@ -107,7 +121,7 @@ def main() -> None:
     video = load_video(args.video)
 
     if args.serve:
-        httpd = serve(8000)
+        httpd = serve(video, 8000)
         print(f"preview at http://127.0.0.1:8000/{page_path(video)}  (space = play/pause, slider = scrub, Ctrl-C to stop)")
         try:
             threading.Event().wait()
@@ -115,7 +129,7 @@ def main() -> None:
             httpd.shutdown()
         return
 
-    httpd = serve()
+    httpd = serve(video)
     url = f"http://127.0.0.1:{httpd.server_address[1]}/{page_path(video)}&render"
     with sync_playwright() as p:
         browser = p.chromium.launch()

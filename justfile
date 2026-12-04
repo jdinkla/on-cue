@@ -3,7 +3,8 @@
 # Typical loop: just narrate <video> → just stills <video> → just sheet <video> → just render <video> → just verify <video>
 # then just backup <video>; on a fresh clone, just restore <video> first (both need ON_CUE_BACKUP_DIR).
 #
-# VIDEO accepts a slug or videos/<slug>. Generated files live in out/<slug>/ and are never committed.
+# VIDEO accepts a slug, videos/<slug>, or a path to a video folder. Videos are looked up in videos/ (the examples)
+# and then in $ON_CUE_VIDEOS_DIR (your own; set it in .envrc.local). Generated files live in out/<slug>/ and are never committed.
 
 fps := "30"  # must match FPS in engine/engine.js
 # Optional: where `backup`/`restore` keep out/<video>/. Unset on machines without a backup.
@@ -26,9 +27,9 @@ install:
 # --- Video ---
 
 [group('video')]
-[doc("List videos with their style and format")]
+[doc("List videos (here and in $ON_CUE_VIDEOS_DIR) with their style and format")]
 videos:
-    @for d in videos/*/; do printf '%-28s %-8s %s\n' "$(basename "$d")" "$(grep -m1 '^style:' "$d/script.yaml" | awk '{print $2}')" "$(grep -m1 '^format:' "$d/script.yaml" | awk '{print $2}' | grep . || echo landscape)"; done
+    @uv run python studio.py
 
 [group('video')]
 [doc("Synthesize narration + timeline from script.yaml (only changed cues hit the API)")]
