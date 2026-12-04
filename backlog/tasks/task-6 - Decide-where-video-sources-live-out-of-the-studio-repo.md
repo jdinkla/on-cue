@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-02T15:44:00Z'
-updated_date: '2026-12-04T10:39:00Z'
+updated_date: '2026-12-04T10:49:09Z'
 labels: []
 dependencies: []
 references:
@@ -35,10 +35,10 @@ Needs Jörn's decision before implementation; not delegable as written.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Jörn has chosen an option (A, B, C or another) and the decision is recorded in this task
+- [x] #1 Jörn has chosen an option (A, B, C or another) and the decision is recorded in this task
 - [ ] #2 Videos other than the kept example (if any) are no longer committed in the studio repo, and their sources are not lost: each has a home with version history or an explicit, documented backup
-- [ ] #3 narrate.py, render.py, the engine loader and all just recipes find a video in its new location; `just render <slug>` produces frame-identical output for how-to-make-videos and ai-took-a-different-path before and after the move (compare video frame hashes with ffmpeg framemd5)
-- [ ] #4 CLAUDE.md, README.md and skills/make-video/SKILL.md describe where video sources live and how a new video is started
+- [x] #3 narrate.py, render.py, the engine loader and all just recipes find a video in its new location; `just render <slug>` produces frame-identical output for how-to-make-videos and ai-took-a-different-path before and after the move (compare video frame hashes with ffmpeg framemd5)
+- [x] #4 CLAUDE.md, README.md and skills/make-video/SKILL.md describe where video sources live and how a new video is started
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,4 +57,11 @@ Needs Jörn's decision before implementation; not delegable as written.
 
 <!-- SECTION:NOTES:BEGIN -->
 Decision (Jörn, 2026-12-04): A+B. The studio keeps `how-to-make-videos` as its example; `ai-took-a-different-path`, `go-and-see` and `go-and-see-short` move to a separate private videos repo that the studio finds through a setting. A new short about the tool itself replaces `go-and-see-short` as the 9:16 example (separate task).
+
+Implemented 2026-12-04 (uncommitted in the studio working tree; waiting for Jörn to ask for the commit, so AC #2 stays open).
+- Setting: `ON_CUE_VIDEOS_DIR` (in `.envrc.local`). A slug is looked up in `videos/` first, then there; a path to a video folder also works. `out/<slug>/` stays in the studio.
+- render.py serves `/videos/<slug>/` from the video folder, so engine/index.html is unchanged.
+- Videos repo: `/Volumes/JD/repositories/on-cue-videos`, local git repo with one signed import commit, no remote yet (no off-machine copy besides the on-cue history up to 074d96a).
+- Verification: framemd5 of full renders before and after the move is identical for how-to-make-videos (1065 frames) and ai-took-a-different-path (2502 frames). `just videos` lists all four. narrate.py without API keys reports every cue cached for the three moved videos and rewrites timeline.json and narration.wav byte-identically. `just verify go-and-see-short` passes (worst offset 0.04 s).
+- AC #4: skills/make-video/SKILL.md was removed in 074d96a; CLAUDE.md and README.md are updated. The README still is now a frame of how-to-make-videos.
 <!-- SECTION:NOTES:END -->
